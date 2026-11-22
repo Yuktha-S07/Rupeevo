@@ -1,1 +1,1 @@
-"""Application configuration modules."""
+"""Configuration package for the Rupeevo Flask application."""

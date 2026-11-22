@@ -1,34 +1,44 @@
+"""Database configuration and connection helpers for Rupeevo."""
+
 import os
 
 import mysql.connector
-from dotenv import load_dotenv
+from mysql.connector import Error
 
-load_dotenv()
+# Rupeevo only ever connects to this database. It is intentionally hardcoded
+# so a mistyped DB_NAME in a local .env cannot point the app elsewhere.
+DB_NAME = "rupeevo"
 
-DATABASE_NAME = "rupeevo"
+
+def get_db_config() -> dict:
+    """Build MySQL connection settings from the environment / .env file."""
+    return {
+        "host": os.getenv("DB_HOST", "localhost"),
+        "user": os.getenv("DB_USER", ""),
+        "password": os.getenv("DB_PASSWORD", ""),
+        "database": DB_NAME,
+        "port": int(os.getenv("DB_PORT", "3306")),
+    }
 
 
-def get_mysql_connection():
-    """Open and return a connection to the existing Rupeevo database."""
-    host = os.getenv("DB_HOST", "localhost").strip()
-    user = os.getenv("DB_USER", "").strip()
-    database = os.getenv("DB_NAME", DATABASE_NAME).strip()
+def get_connection():
+    """Open a new connection to the rupeevo database."""
+    return mysql.connector.connect(**get_db_config())
 
-    if not host or not user:
-        raise ValueError("DB_HOST and DB_USER must be configured.")
-    if database != DATABASE_NAME:
-        raise ValueError("DB_NAME must be set to rupeevo.")
 
+def is_connected() -> bool:
+    """Return True when a simple query against rupeevo succeeds."""
+    connection = None
+    cursor = None
     try:
-        port = int(os.getenv("DB_PORT", "3306"))
-    except ValueError as error:
-        raise ValueError("DB_PORT must be a valid port number.") from error
-
-    return mysql.connector.connect(
-        host=host,
-        user=user,
-        password=os.getenv("DB_PASSWORD", ""),
-        database=DATABASE_NAME,
-        port=port,
-        connection_timeout=5,
-    )
+        connection = get_connection()
+        cursor = connection.cursor()
+        cursor.execute("SELECT 1")
+        return cursor.fetchone() is not None
+    except Error:
+        return False
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()

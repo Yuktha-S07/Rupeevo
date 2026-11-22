@@ -1,126 +1,88 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Create your Rupeevo account and make every rupee count.">
-    <title>Create your account | Rupeevo</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/register.css') }}">
-    <script defer src="{{ url_for('static', filename='js/register.js') }}"></script>
-</head>
-<body>
-    <main class="registration-layout">
-        <section class="brand-panel" aria-label="About Rupeevo">
-            <a class="brand" href="{{ url_for('main.home') }}" aria-label="Rupeevo home">
-                <span class="brand-mark" aria-hidden="true">R</span>
-                <span>Rupeevo</span>
-            </a>
-            <div class="brand-message">
-                <p class="brand-eyebrow">A clearer view of your money</p>
-                <h1>Make every rupee count.</h1>
-                <p>Build a more thoughtful relationship with your money, one step at a time.</p>
-            </div>
-            <p class="brand-tagline">Making Every Rupee Count</p>
-            <span class="decorative-orb orb-one" aria-hidden="true"></span>
-            <span class="decorative-orb orb-two" aria-hidden="true"></span>
-        </section>
+{% extends "auth_base.html" %}
+{% from "_macros.html" import icon %}
 
-        <section class="form-panel" aria-labelledby="form-title">
-            <div class="form-heading">
-                <p class="mobile-brand">Rupeevo <span>· Making Every Rupee Count</span></p>
-                <p class="eyebrow">GET STARTED</p>
-                <h2 id="form-title">Create your account</h2>
-                <p class="form-intro">It only takes a moment to get started.</p>
-            </div>
+{% block title %}Create account{% endblock %}
 
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    <div class="flash-messages" aria-live="polite">
-                        {% for category, message in messages %}
-                            <p class="flash-message flash-{{ category }}" role="status">{{ message }}</p>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-            {% endwith %}
+{% block aside_content %}
+<h1>Start making every rupee count.</h1>
+<p>One calm home for your cash, accounts, UPI activity, budgets and savings goals.</p>
+<div class="auth-highlights">
+  <span>{{ icon('check', 15) }} Free to use</span>
+  <span>{{ icon('check', 15) }} Built for India</span>
+  <span>{{ icon('check', 15) }} Your data stays yours</span>
+</div>
+{% endblock %}
 
-            <form method="post" action="{{ url_for('auth.register') }}">
-                {{ form.hidden_tag() }}
+{% block auth_content %}
+<span class="eyebrow">{{ icon('sparkles', 13) }} Get started</span>
+<h2>Create your account</h2>
+<p class="auth-subtitle">A minute of setup, a lifetime of clarity.</p>
 
-                <div class="form-field">
-                    {{ form.full_name.label }}
-                    {{ form.full_name(
-                        class_="form-control",
-                        placeholder="e.g. Aanya Sharma",
-                        autocomplete="name",
-                        required=true,
-                        maxlength=100,
-                        **{"aria-describedby": "full-name-errors"}
-                    ) }}
-                    <div class="field-errors" id="full-name-errors">
-                        {% for error in form.full_name.errors %}<span>{{ error }}</span>{% endfor %}
-                    </div>
-                </div>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-messages">
+      {% for category, message in messages %}
+        <p class="flash flash-{{ category }}" role="alert">{{ message }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
 
-                <div class="form-field">
-                    {{ form.email.label }}
-                    {{ form.email(
-                        class_="form-control",
-                        placeholder="you@example.com",
-                        autocomplete="email",
-                        inputmode="email",
-                        required=true,
-                        maxlength=254,
-                        **{"aria-describedby": "email-errors"}
-                    ) }}
-                    <div class="field-errors" id="email-errors">
-                        {% for error in form.email.errors %}<span>{{ error }}</span>{% endfor %}
-                    </div>
-                </div>
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
 
-                <div class="form-field">
-                    {{ form.password.label }}
-                    <div class="password-control">
-                        {{ form.password(
-                            class_="form-control",
-                            placeholder="At least 8 characters",
-                            autocomplete="new-password",
-                            required=true,
-                            minlength=8,
-                            maxlength=128,
-                            **{"aria-describedby": "password-errors"}
-                        ) }}
-                        <button class="password-toggle" type="button" data-password-toggle="password" aria-controls="password" aria-label="Show password">Show</button>
-                    </div>
-                    <div class="field-errors" id="password-errors">
-                        {% for error in form.password.errors %}<span>{{ error }}</span>{% endfor %}
-                    </div>
-                </div>
+  <div class="field">
+    {{ form.full_name.label }}
+    {{ form.full_name(autocomplete="name", placeholder="Aarav Sharma", aria_describedby="full_name-error", aria_invalid="true" if form.full_name.errors else "false") }}
+    <span id="full_name-error" class="error" role="alert">{% for error in form.full_name.errors %}{{ error }}{% endfor %}</span>
+  </div>
 
-                <div class="form-field">
-                    {{ form.confirm_password.label }}
-                    <div class="password-control">
-                        {{ form.confirm_password(
-                            class_="form-control",
-                            placeholder="Enter your password again",
-                            autocomplete="new-password",
-                            required=true,
-                            **{"aria-describedby": "confirm-password-errors"}
-                        ) }}
-                        <button class="password-toggle" type="button" data-password-toggle="confirm_password" aria-controls="confirm_password" aria-label="Show confirm password">Show</button>
-                    </div>
-                    <div class="field-errors" id="confirm-password-errors">
-                        {% for error in form.confirm_password.errors %}<span>{{ error }}</span>{% endfor %}
-                    </div>
-                </div>
+  <div class="field">
+    {{ form.email.label }}
+    {{ form.email(type="email", autocomplete="email", placeholder="you@example.com", aria_describedby="email-error", aria_invalid="true" if form.email.errors else "false") }}
+    <span id="email-error" class="error" role="alert">{% for error in form.email.errors %}{{ error }}{% endfor %}</span>
+  </div>
 
-                {{ form.submit(class_="submit-button") }}
-            </form>
+  <div class="field">
+    {{ form.mobile.label }}
+    {{ form.mobile(type="tel", autocomplete="tel", placeholder="98765 43210", aria_describedby="mobile-error", aria_invalid="true" if form.mobile.errors else "false") }}
+    <span id="mobile-error" class="error" role="alert">{% for error in form.mobile.errors %}{{ error }}{% endfor %}</span>
+  </div>
 
-            <p class="login-prompt">
-                Already have an account? <a href="/login">Log in</a>
-            </p>
-            <p class="security-note">Your password is securely hashed before it is stored.</p>
-        </section>
-    </main>
-</body>
-</html>
+  <div class="field">
+    {{ form.password.label }}
+    <div class="password-field">
+      {{ form.password(autocomplete="new-password", placeholder="At least 8 characters", aria_describedby="password-error", aria_invalid="true" if form.password.errors else "false") }}
+      <button class="password-toggle" type="button" data-target="password" aria-label="Show password" aria-pressed="false">Show</button>
+    </div>
+    <span id="password-error" class="error" role="alert">{% for error in form.password.errors %}{{ error }}{% endfor %}</span>
+  </div>
+
+  <div class="field">
+    {{ form.confirm_password.label }}
+    <div class="password-field">
+      {{ form.confirm_password(autocomplete="new-password", placeholder="Repeat your password", aria_describedby="confirm_password-error", aria_invalid="true" if form.confirm_password.errors else "false") }}
+      <button class="password-toggle" type="button" data-target="confirm_password" aria-label="Show password" aria-pressed="false">Show</button>
+    </div>
+    <span id="password-match" class="match-hint small" hidden></span>
+    <span id="confirm_password-error" class="error" role="alert">{% for error in form.confirm_password.errors %}{{ error }}{% endfor %}</span>
+  </div>
+
+  <div class="field check-field">
+    <label class="check-row">
+      {{ form.terms(aria_describedby="terms-error", aria_invalid="true" if form.terms.errors else "false") }}
+      <span>I agree to the <a href="{{ url_for('main.terms') }}" target="_blank" rel="noopener">Terms and Conditions</a>.</span>
+    </label>
+    <span id="terms-error" class="error" role="alert">{% for error in form.terms.errors %}{{ error }}{% endfor %}</span>
+  </div>
+
+  {{ form.submit(class="btn auth-submit") }}
+</form>
+
+<div class="auth-divider"><span>Already have an account?</span></div>
+<p class="auth-switch">Your dashboard is waiting. <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/register.js') }}"></script>
+{% endblock %}

@@ -1,39 +1,38 @@
-import mysql.connector
-from mysql.connector import errorcode
-from werkzeug.security import generate_password_hash
+"""Database operations for Rupeevo users."""
 
-from config.database import get_mysql_connection
+from config.database import get_connection
 
 
-def create_user(full_name: str, email: str, password: str) -> bool:
-    """Create a user and return False when the email already exists."""
-    connection = get_mysql_connection()
+def email_exists(email: str) -> bool:
+    """Return True when the email is already registered."""
+    connection = get_connection()
     cursor = None
+    try:
+        cursor = connection.cursor()
+        cursor.execute("SELECT 1 FROM users WHERE email = %s LIMIT 1", (email,))
+        return cursor.fetchone() is not None
+    finally:
+        if cursor is not None:
+            cursor.close()
+        connection.close()
 
+
+def create_user(full_name: str, email: str, password_hash: str) -> int:
+    """Insert a user and return its new id.
+
+    ``created_at`` is supplied by the existing table's DEFAULT value.
+    """
+    connection = get_connection()
+    cursor = None
     try:
         cursor = connection.cursor()
         cursor.execute(
-            "SELECT id FROM users WHERE LOWER(email) = %s LIMIT 1",
-            (email,),
-        )
-        if cursor.fetchone() is not None:
-            return False
-
-        password_hash = generate_password_hash(password)
-        cursor.execute(
-            """
-            INSERT INTO users (full_name, email, password_hash)
-            VALUES (%s, %s, %s)
-            """,
+            "INSERT INTO users (full_name, email, password_hash) "
+            "VALUES (%s, %s, %s)",
             (full_name, email, password_hash),
         )
         connection.commit()
-        return True
-    except mysql.connector.IntegrityError as error:
-        connection.rollback()
-        if error.errno == errorcode.ER_DUP_ENTRY:
-            return False
-        raise
+        return cursor.lastrowid
     except Exception:
         connection.rollback()
         raise

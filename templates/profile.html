@@ -1,72 +1,69 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Manage your Rupeevo profile.">
-    <title>Profile | Rupeevo</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/account-settings.css') }}">
-    <script defer src="{{ url_for('static', filename='js/app-shell.js') }}"></script>
-    <script defer src="{{ url_for('static', filename='js/account-settings.js') }}"></script>
-</head>
-<body>
-    <aside class="sidebar">
-        <a class="brand" href="{{ url_for('main.home') }}"><span class="brand-mark">R</span><span>Rupeevo</span></a>
-        <nav class="main-nav" aria-label="Main navigation">
-            <a href="#"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>Overview</a>
-            <a href="{{ url_for('main.home') }}"><svg viewBox="0 0 24 24"><path d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm2-4h14l2 4H3Zm12 9h4v3h-4Z"/></svg>Bank Accounts</a>
-            <a href="#"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m6 14v-7m5 7V3"/></svg>Transactions</a>
-            <a href="{{ url_for('main.budgets') }}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.4 1.3-2.5 3-2.5s3 1 3 2.2-1 2-3 2.8-3 1.5-3 3 1.3 2 3 2 3-1.1 3-2.5"/></svg>Budgets</a>
-            <a href="{{ url_for('main.savings') }}"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10A4 4 0 0 1 12 9a4 4 0 0 1 7 2c0 5.6-7 10-7 10Z"/></svg>Savings Goals</a>
-            <a href="{{ url_for('main.recurring') }}"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Recurring</a>
-            <a href="{{ url_for('main.insights') }}"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M8 14c-2-1.3-3-3.5-3-5.5a7 7 0 0 1 14 0c0 2-1 4.2-3 5.5-.8.6-1 1.1-1 1.5H9c0-.4-.2-.9-1-1.5Z"/></svg>Smart Insights</a>
-            <a href="{{ url_for('main.reports') }}"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5Zm3 4h8M8 11h3m-3 4h8"/></svg>Reports</a>
-        </nav>
-        <div class="sidebar-footer"><button class="profile-button active-profile" type="button" id="profile-menu"><span class="avatar">AS</span><span class="profile-copy"><strong>Aanya Sharma</strong><small>Personal account</small></span><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
-    </aside>
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge %}
 
-    <main class="workspace">
-        <header class="topbar">
-            <div><p class="breadcrumb">Account <span>/</span> Profile</p><h1>Profile</h1></div>
-            <a class="secondary-button" href="{{ url_for('main.settings') }}">Account settings</a>
-        </header>
+{% block content %}
+  <section class="card profile-header" style="margin-bottom: 18px;">
+    <span class="avatar avatar-emerald">{{ sample.user.initials }}</span>
+    <div>
+      <h2>{{ sample.user.name }}</h2>
+      <p class="muted">{{ sample.user.email }}</p>
+      <p class="small muted" style="margin-top: 6px;">Member since {{ sample.user.member_since }}</p>
+    </div>
+    <div style="margin-left: auto; display: flex; gap: 8px;">
+      <span class="badge badge-emerald">{{ icon('shield', 12) }} Verified</span>
+      <button class="btn btn-outline btn-sm" type="button">Edit profile</button>
+    </div>
+  </section>
 
-        <section class="profile-layout">
-            <aside class="profile-menu-panel" aria-label="Account sections">
-                <button class="profile-tab active" type="button" data-panel="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3-7 8-7s8 3 8 7"/></svg>Personal profile</button>
-                <button class="profile-tab" type="button" data-panel="password"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Change password</button>
-                <a class="profile-tab" href="{{ url_for('main.settings') }}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1a8 8 0 0 0-1.7-1L14.5 3h-5l-.3 3a8 8 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.4-1a8 8 0 0 0 1.7 1l.3 3h5l.3-3a8 8 0 0 0 1.7-1l2.4 1 2-3.4-2-1.5c.1-.3.1-.7.1-1Z"/></svg>Preferences</a>
-            </aside>
+  <div class="two-column">
+    <section class="card">
+      <div class="card-header"><div><h3>Personal information</h3><p>Details linked to your account</p></div></div>
+      <div class="form-section">
+        <div class="form-grid">
+          <div class="field">
+            <label for="full-name">Full name</label>
+            <input id="full-name" class="form-control" value="{{ sample.user.name }}" />
+          </div>
+          <div class="field">
+            <label for="email">Email address</label>
+            <input id="email" class="form-control" value="{{ sample.user.email }}" type="email" />
+          </div>
+          <div class="field">
+            <label for="phone">Phone number</label>
+            <input id="phone" class="form-control" value="+91 98765 43210" />
+          </div>
+          <div class="field">
+            <label for="city">City</label>
+            <input id="city" class="form-control" value="Bengaluru, India" />
+          </div>
+          <div class="field field-full">
+            <label for="bio">Short bio</label>
+            <textarea id="bio" class="form-control" rows="3">Building better money habits, one rupee at a time.</textarea>
+          </div>
+        </div>
+        <button class="btn btn-sm" type="button">Save changes</button>
+      </div>
+    </section>
 
-            <div class="profile-content">
-                <section class="profile-card" id="profile-panel">
-                    <div class="profile-card-heading"><div><p class="section-kicker">PROFILE DETAILS</p><h2>Personal information</h2></div><button class="primary-button" type="button" id="edit-profile">Edit profile</button></div>
-                    <div class="identity-row">
-                        <div class="profile-avatar" id="profile-avatar">AS</div>
-                        <div><strong id="display-name">Aanya Sharma</strong><span>Personal account</span></div>
-                        <label class="upload-button" for="profile-picture">Change picture</label>
-                        <input id="profile-picture" type="file" accept="image/*" hidden>
-                    </div>
-                    <form id="profile-form" class="profile-form">
-                        <div class="form-field"><label for="full-name">Full name</label><input id="full-name" type="text" value="Aanya Sharma" disabled></div>
-                        <div class="form-field"><label for="email-address">Email address</label><input id="email-address" type="email" value="aanya.sharma@example.com" disabled></div>
-                        <div class="form-field"><label for="mobile-number">Mobile number</label><input id="mobile-number" type="tel" value="+91 98765 43210" disabled></div>
-                        <div class="profile-form-actions" id="profile-form-actions" hidden><button class="secondary-button" type="button" id="cancel-profile">Cancel</button><button class="primary-button" type="submit">Save changes</button></div>
-                    </form>
-                </section>
+    <div class="stack">
+      <section class="card">
+        <div class="card-header"><div><h3>Account overview</h3><p>Your Rupeevo snapshot</p></div></div>
+        <div class="card-body" style="padding-top: 4px;">
+          <div class="setting-row"><div><strong>Linked accounts</strong><small>Banks and wallets</small></div><span class="strong">4</span></div>
+          <div class="setting-row"><div><strong>Tracked transactions</strong><small>This month</small></div><span class="strong">{{ sample.transactions|length }}</span></div>
+          <div class="setting-row"><div><strong>Active goals</strong><small>Savings milestones</small></div><span class="strong">{{ sample.goals|length }}</span></div>
+          <div class="setting-row"><div><strong>Member since</strong><small>Playing the long game</small></div><span class="strong">{{ sample.user.member_since }}</span></div>
+        </div>
+      </section>
 
-                <section class="profile-card" id="password-panel" hidden>
-                    <div class="profile-card-heading"><div><p class="section-kicker">SECURITY</p><h2>Change password</h2></div></div>
-                    <form id="password-form" class="password-form">
-                        <div class="form-field"><label for="current-password">Current password</label><input id="current-password" type="password" autocomplete="current-password" required></div>
-                        <div class="form-field"><label for="new-password">New password</label><input id="new-password" type="password" autocomplete="new-password" minlength="8" required></div>
-                        <div class="form-field"><label for="confirm-password">Confirm new password</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="8" required></div>
-                        <button class="primary-button" type="submit">Update password</button>
-                    </form>
-                </section>
-            </div>
-        </section>
-    </main>
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
-</body>
-</html>
+      <section class="card">
+        <div class="card-header"><div><h3>Recent activity</h3><p>What changed lately</p></div></div>
+        <div class="card-body" style="padding-top: 4px;">
+          <div class="setting-row"><div><strong>Account verified</strong><small>12 Nov 2026</small></div>{{ badge('Done', 'emerald') }}</div>
+          <div class="setting-row"><div><strong>Goal created · Japan Trip</strong><small>08 Nov 2026</small></div>{{ badge('Done', 'neutral') }}</div>
+          <div class="setting-row"><div><strong>HDFC Bank linked</strong><small>02 Nov 2026</small></div>{{ badge('Done', 'neutral') }}</div>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}

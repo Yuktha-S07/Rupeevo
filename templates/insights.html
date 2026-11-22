@@ -1,92 +1,57 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Personalized financial insights and recommendations from Rupeevo.">
-    <title>Smart Insights | Rupeevo</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/insights.css') }}">
-    <script defer src="{{ url_for('static', filename='js/app-shell.js') }}"></script>
-    <script defer src="{{ url_for('static', filename='js/insights.js') }}"></script>
-</head>
-<body>
-    <aside class="sidebar">
-        <a class="brand" href="{{ url_for('main.home') }}"><span class="brand-mark">R</span><span>Rupeevo</span></a>
-        <nav class="main-nav" aria-label="Main navigation">
-            <a href="#"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>Overview</a>
-            <a href="{{ url_for('main.home') }}"><svg viewBox="0 0 24 24"><path d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm2-4h14l2 4H3Zm12 9h4v3h-4Z"/></svg>Bank Accounts</a>
-            <a href="#"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m6 14v-7m5 7V3"/></svg>Transactions</a>
-            <a href="{{ url_for('main.budgets') }}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.4 1.3-2.5 3-2.5s3 1 3 2.2-1 2-3 2.8-3 1.5-3 3 1.3 2 3 2 3-1.1 3-2.5"/></svg>Budgets</a>
-            <a href="{{ url_for('main.savings') }}"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10A4 4 0 0 1 12 9a4 4 0 0 1 7 2c0 5.6-7 10-7 10Z"/></svg>Savings Goals</a>
-            <a href="{{ url_for('main.recurring') }}"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Recurring</a>
-            <a class="active" href="{{ url_for('main.insights') }}" aria-current="page"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M8 14c-2-1.3-3-3.5-3-5.5a7 7 0 0 1 14 0c0 2-1 4.2-3 5.5-.8.6-1 1.1-1 1.5H9c0-.4-.2-.9-1-1.5Z"/></svg>Smart Insights</a>
-            <a href="{{ url_for('main.reports') }}"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5Zm3 4h8M8 11h3m-3 4h8"/></svg>Reports</a>
-        </nav>
-        <div class="sidebar-footer"><button class="profile-button"><span class="avatar">AS</span><span class="profile-copy"><strong>Aanya Sharma</strong><small>Personal account</small></span><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
-    </aside>
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge %}
 
-    <main class="workspace">
-        <header class="topbar">
-            <div><p class="breadcrumb">Insights <span>/</span> Smart Insights</p><h1>Smart Insights</h1></div>
-            <button class="secondary-button" type="button" id="refresh-insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Refresh</button>
-        </header>
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Smart Insights</h1>
+      <p>Small signals that help you make better money decisions</p>
+    </div>
+    <div class="page-actions">
+      <span class="badge badge-emerald">{{ icon('sparkles', 13) }} Updated today</span>
+    </div>
+  </div>
 
-        <section class="snapshot-grid" aria-label="Insight snapshot">
-            <article class="snapshot-card">
-                <div class="snapshot-heading"><span>Estimated monthly spend</span><i class="snapshot-icon"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m6 14v-7m5 7V3"/></svg></i></div>
-                <strong id="estimated-spend">₹38,600</strong>
-                <p><b class="down">-8.4%</b> estimated from last month</p>
-            </article>
-            <article class="snapshot-card">
-                <div class="snapshot-heading"><span>Potential monthly savings</span><i class="snapshot-icon saving"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10A4 4 0 0 1 12 9a4 4 0 0 1 7 2c0 5.6-7 10-7 10Z"/></svg></i></div>
-                <strong>₹2,000</strong>
-                <p>Possible, based on recent habits</p>
-            </article>
-            <article class="snapshot-card">
-                <div class="snapshot-heading"><span>Upcoming recurring</span><i class="snapshot-icon upcoming"><svg viewBox="0 0 24 24"><path d="M7 3v3m10-3v3M4 9h16M5 5h14v15H5Z"/></svg></i></div>
-                <strong>₹7,499</strong>
-                <p>Due over the next 7 days</p>
-            </article>
-        </section>
+  <div class="insight-grid">
+    {% for insight in sample.insights %}
+    <article class="insight-card insight-{{ insight.tone }}">
+      <span class="insight-icon">{{ icon(insight.icon, 20) }}</span>
+      <div>
+        <h3>{{ insight.title }}</h3>
+        <p>{{ insight.text }}</p>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
 
-        <section class="insight-grid" aria-label="Personalized recommendations">
-            <article class="insight-card highlight">
-                <div class="insight-icon warning"><svg viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4ZM12 9v5m0 3v.1"/></svg></div>
-                <div class="insight-copy"><span class="insight-type">SPENDING CHANGE</span><h2>Food spending is 25% higher</h2><p>You spent <strong>₹11,250</strong> on food this month, compared with ₹9,000 last month.</p><small>Based on transaction activity through 22 November.</small></div>
-                <button type="button" data-insight="food">Review spending</button>
-            </article>
-            <article class="insight-card">
-                <div class="insight-icon budget"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.4 1.3-2.5 3-2.5s3 1 3 2.2-1 2-3 2.8-3 1.5-3 3 1.3 2 3 2 3-1.1 3-2.5"/></svg></div>
-                <div class="insight-copy"><span class="insight-type">BUDGET WARNING</span><h2>Shopping is close to your limit</h2><p>You have used <strong>94%</strong> of your ₹8,000 shopping budget.</p><small>There is ₹400 remaining for this month.</small></div>
-                <button type="button" data-insight="shopping">View budget</button>
-            </article>
-            <article class="insight-card opportunity">
-                <div class="insight-icon opportunity-icon"><svg viewBox="0 0 24 24"><path d="M12 21V3m-5 5 5-5 5 5M5 14h14"/></svg></div>
-                <div class="insight-copy"><span class="insight-type">SAVINGS OPPORTUNITY</span><h2>You may be able to save about ₹2,000</h2><p>Reducing entertainment and shopping spend slightly could improve your remaining monthly buffer.</p><small>This is an estimate, not a guaranteed outcome.</small></div>
-                <button type="button" data-insight="savings">See suggestions</button>
-            </article>
-            <article class="insight-card">
-                <div class="insight-icon recurring"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></div>
-                <div class="insight-copy"><span class="insight-type">UPCOMING EXPENSE</span><h2>Three recurring payments are near</h2><p>Netflix, electricity and internet payments total <strong>₹4,298</strong> in the next five days.</p><small>Review balances before each due date.</small></div>
-                <button type="button" data-insight="recurring">View schedule</button>
-            </article>
-        </section>
+  <div class="two-column" style="margin-top: 18px;">
+    <section class="card">
+      <div class="card-header">
+        <div><h3>Your spending mix</h3><p>Where this month's money went</p></div>
+      </div>
+      <div class="chart-wrap" style="height: 230px;"><canvas id="spendingDonut"></canvas></div>
+      <div class="chart-legend" style="justify-content: center;">
+        <span class="legend-item"><span class="legend-swatch"></span> Food</span>
+        <span class="legend-item"><span class="legend-swatch blue"></span> Shopping</span>
+        <span class="legend-item"><span class="legend-swatch violet"></span> Transport</span>
+        <span class="legend-item"><span class="legend-swatch amber"></span> Utilities</span>
+        <span class="legend-item"><span class="legend-swatch" style="background: var(--rose);"></span> Entertainment</span>
+      </div>
+    </section>
 
-        <section class="analytics-grid">
-            <article class="chart-card">
-                <div class="chart-heading"><div><h2>Spending trend</h2><p>Your monthly expenses</p></div><div class="chart-legend"><span><i></i>This month</span><span><i class="previous"></i>Previous month</span></div></div>
-                <div class="trend-chart" id="trend-chart" aria-label="Monthly spending trend chart"></div>
-            </article>
-            <article class="habit-card">
-                <div class="chart-heading"><div><h2>Spending habits</h2><p>Patterns from recent transactions</p></div></div>
-                <div class="habit-list">
-                    <div><span class="habit-icon">D</span><div><strong>Digital-first spending</strong><small>72% of expenses were digital</small></div><b>Positive</b></div>
-                    <div><span class="habit-icon weekend">W</span><div><strong>Weekend shopping</strong><small>38% of shopping occurs weekends</small></div><b class="watch">Watch</b></div>
-                    <div><span class="habit-icon bills">B</span><div><strong>Bills are predictable</strong><small>Monthly variance is below 6%</small></div><b>Stable</b></div>
-                </div>
-            </article>
-        </section>
-    </main>
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
-</body>
-</html>
+    <section class="card">
+      <div class="card-header"><div><h3>Focus for November</h3><p>Three things worth your attention</p></div></div>
+      <div class="card-body" style="padding-top: 4px;">
+        <div class="setting-row"><div><strong>Keep dining spend under ₹9,000</strong><small>You are ₹580 away from this goal</small></div>{{ badge('On track', 'emerald') }}</div>
+        <div class="setting-row"><div><strong>Add ₹2,000 more to Japan Trip</strong><small>Puts you back on schedule for Dec 2027</small></div>{{ badge('Suggestion', 'blue') }}</div>
+        <div class="setting-row"><div><strong>Review your Netflix plan</strong><small>Unused 12 days this month</small></div>{{ badge('Optional', 'neutral') }}</div>
+        <div class="setting-row"><div><strong>Complete your cash count</strong><small>Last counted 16 Nov 2026</small></div>{{ badge('Reminder', 'warning') }}</div>
+      </div>
+    </section>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

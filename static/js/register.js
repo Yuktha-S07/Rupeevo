@@ -1,32 +1,27 @@
-const passwordFields = document.querySelectorAll("[data-password-toggle]");
+// Client-side convenience only; the server validates every field.
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.querySelector("form");
+  const password = document.getElementById("password");
+  const confirm = document.getElementById("confirm_password");
+  const hint = document.getElementById("password-match");
 
-passwordFields.forEach((button) => {
-    button.addEventListener("click", () => {
-        const field = document.getElementById(button.dataset.passwordToggle);
-        const showPassword = field.type === "password";
+  if (!form || !password || !confirm || !hint) {
+    return;
+  }
 
-        field.type = showPassword ? "text" : "password";
-        button.textContent = showPassword ? "Hide" : "Show";
-        button.setAttribute(
-            "aria-label",
-            `${showPassword ? "Hide" : "Show"} ${button.dataset.passwordToggle.replace("_", " ")}`
-        );
-    });
-});
-
-const registrationForm = document.querySelector("form");
-const password = document.getElementById("password");
-const confirmPassword = document.getElementById("confirm_password");
-
-function validatePasswordMatch() {
-    if (confirmPassword.value && password.value !== confirmPassword.value) {
-        confirmPassword.setCustomValidity("The passwords do not match.");
-        return;
+  const updateHint = () => {
+    if (!confirm.value) {
+      hint.hidden = true;
+      return;
     }
 
-    confirmPassword.setCustomValidity("");
-}
+    hint.hidden = false;
+    const matches = password.value === confirm.value;
+    hint.textContent = matches ? "Passwords match." : "Passwords do not match.";
+    hint.classList.toggle("match", matches);
+    hint.classList.toggle("mismatch", !matches);
+  };
 
-password.addEventListener("input", validatePasswordMatch);
-confirmPassword.addEventListener("input", validatePasswordMatch);
-registrationForm.addEventListener("submit", validatePasswordMatch);
+  password.addEventListener("input", updateHint);
+  confirm.addEventListener("input", updateHint);
+});
