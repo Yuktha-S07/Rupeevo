@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Overview | Rupeevo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <script defer src="{{ url_for('static', filename='js/app-shell.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/overview.js') }}"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <a class="brand" href="{{ url_for('main.overview') }}"><span class="brand-mark">R</span><span>Rupeevo</span></a>
+        <nav class="main-nav" aria-label="Main navigation">
+            <a class="active" href="{{ url_for('main.overview') }}"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>Overview</a>
+            <a href="{{ url_for('main.home') }}"><svg viewBox="0 0 24 24"><path d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm2-4h14l2 4H3Zm12 9h4v3h-4Z"/></svg>Bank Accounts</a>
+            <a href="{{ url_for('main.transactions') }}"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m6 14v-7m5 7V3"/></svg>Transactions</a>
+            <a href="{{ url_for('main.budgets') }}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.4 1.3-2.5 3-2.5s3 1 3 2.2-1 2-3 2.8-3 1.5-3 3 1.3 2 3 2 3-1.1 3-2.5"/></svg>Budgets</a>
+            <a href="{{ url_for('main.savings') }}"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10A4 4 0 0 1 12 9a4 4 0 0 1 7 2c0 5.6-7 10-7 10Z"/></svg>Savings Goals</a>
+            <a href="{{ url_for('main.recurring') }}"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Recurring</a>
+            <a href="{{ url_for('main.insights') }}"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M8 14c-2-1.3-3-3.5-3-5.5a7 7 0 0 1 14 0c0 2-1 4.2-3 5.5-.8.6-1 1.1-1 1.5H9c0-.4-.2-.9-1-1.5Z"/></svg>Smart Insights</a>
+            <a href="{{ url_for('main.reports') }}"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5Zm3 4h8M8 11h3m-3 4h8"/></svg>Reports</a>
+        </nav>
+        <div class="sidebar-footer"><button class="profile-button" type="button" data-profile-link><span class="avatar">AS</span><span class="profile-copy"><strong>Aanya Sharma</strong><small>Personal account</small></span><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+    </aside>
+    <main class="workspace">
+        <header class="topbar"><div><p class="breadcrumb">Personal finance <span>/</span> Overview</p><h1>Good morning, Aanya</h1></div><a class="primary-button" href="{{ url_for('main.transactions') }}">View transactions</a></header>
+        <section class="summary-grid">
+            <article class="summary-card"><div class="summary-heading"><span>Net balance</span><i class="summary-icon"><svg viewBox="0 0 24 24"><path d="M3 7h18v11H3ZM6 3h12v4M15 12h3"/></svg></i></div><strong id="overview-balance">₹1,42,580</strong><p><b>Across 3 accounts</b></p></article>
+            <article class="summary-card"><div class="summary-heading"><span>Spent this month</span><i class="summary-icon expense"><svg viewBox="0 0 24 24"><path d="M12 4v16m5-5-5 5-5-5"/></svg></i></div><strong>₹34,250</strong><p><b class="positive">8.4% less</b> than last month</p></article>
+            <article class="summary-card"><div class="summary-heading"><span>Monthly savings</span><i class="summary-icon saving"><svg viewBox="0 0 24 24"><path d="M12 21V3m-5 5 5-5 5 5"/></svg></i></div><strong>₹48,250</strong><p><b>58.5% savings rate</b></p></article>
+        </section>
+        <section class="dashboard-grid">
+            <article class="panel spending-panel"><div class="panel-heading"><div><h2>Cash flow</h2><p>November 2026</p></div><a href="{{ url_for('main.reports') }}">View report</a></div><div class="cash-flow"><div><span>Income</span><strong>₹82,500</strong></div><div><span>Expenses</span><strong>₹34,250</strong></div></div><div class="flow-bar"><span class="income" style="width:100%"></span><span class="expense" style="width:42%"></span></div></article>
+            <article class="panel budget-panel"><div class="panel-heading"><div><h2>Monthly budget</h2><p>Category limits</p></div><a href="{{ url_for('main.budgets') }}">Manage</a></div><div class="budget-ring"><div><strong id="overview-budget-percent">69%</strong><span>used</span></div></div><div class="budget-caption"><strong>₹34,250</strong><span>of ₹49,700 spent</span></div></article>
+            <article class="panel transactions-panel"><div class="panel-heading"><div><h2>Recent transactions</h2><p>Latest account activity</p></div><a href="{{ url_for('main.transactions') }}">View all</a></div><div id="overview-transactions"></div></article>
+            <article class="panel insight-panel"><div class="panel-heading"><div><h2>Smart insight</h2><p>Personalized for you</p></div><a href="{{ url_for('main.insights') }}">All insights</a></div><div class="insight-feature"><div class="insight-symbol"><svg viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4ZM12 9v5m0 3v.1"/></svg></div><div><span>SPENDING CHANGE</span><strong>Food spending is 25% higher</strong><p>You spent ₹11,250 on food this month compared with ₹9,000 last month.</p></div></div></article>
+        </section>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

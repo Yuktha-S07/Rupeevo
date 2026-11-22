@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Transactions | Rupeevo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/transactions.css') }}">
+    <script defer src="{{ url_for('static', filename='js/app-shell.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/transactions.js') }}"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <a class="brand" href="{{ url_for('main.overview') }}"><span class="brand-mark">R</span><span>Rupeevo</span></a>
+        <nav class="main-nav" aria-label="Main navigation">
+            <a href="{{ url_for('main.overview') }}"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>Overview</a>
+            <a href="{{ url_for('main.home') }}"><svg viewBox="0 0 24 24"><path d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm2-4h14l2 4H3Zm12 9h4v3h-4Z"/></svg>Bank Accounts</a>
+            <a class="active" href="{{ url_for('main.transactions') }}"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m6 14v-7m5 7V3"/></svg>Transactions</a>
+            <a href="{{ url_for('main.budgets') }}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.4 1.3-2.5 3-2.5s3 1 3 2.2-1 2-3 2.8-3 1.5-3 3 1.3 2 3 2 3-1.1 3-2.5"/></svg>Budgets</a>
+            <a href="{{ url_for('main.savings') }}"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10A4 4 0 0 1 12 9a4 4 0 0 1 7 2c0 5.6-7 10-7 10Z"/></svg>Savings Goals</a>
+            <a href="{{ url_for('main.recurring') }}"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Recurring</a>
+            <a href="{{ url_for('main.insights') }}"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M8 14c-2-1.3-3-3.5-3-5.5a7 7 0 0 1 14 0c0 2-1 4.2-3 5.5-.8.6-1 1.1-1 1.5H9c0-.4-.2-.9-1-1.5Z"/></svg>Smart Insights</a>
+            <a href="{{ url_for('main.reports') }}"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5Zm3 4h8M8 11h3m-3 4h8"/></svg>Reports</a>
+        </nav>
+        <div class="sidebar-footer"><button class="profile-button" type="button" data-profile-link><span class="avatar">AS</span><span class="profile-copy"><strong>Aanya Sharma</strong><small>Personal account</small></span><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+    </aside>
+    <main class="workspace">
+        <header class="topbar"><div><p class="breadcrumb">Personal finance <span>/</span> Transactions</p><h1>Transactions</h1></div><button class="primary-button" type="button" id="add-transaction">+ Add transaction</button></header>
+        <section class="transaction-toolbar">
+            <div class="filter-tabs" role="tablist"><button class="active" type="button" data-filter="All">All</button><button type="button" data-filter="Income">Income</button><button type="button" data-filter="Expense">Expenses</button></div>
+            <div class="toolbar-controls"><select id="category-filter" aria-label="Category"><option value="All">All categories</option><option>Food</option><option>Shopping</option><option>Transportation</option><option>Bills</option><option>Income</option></select><input id="transaction-search" type="search" placeholder="Search transactions" aria-label="Search transactions"></div>
+        </section>
+        <section class="transaction-card"><div class="transaction-head"><span>Transaction</span><span>Category</span><span>Account</span><span>Date</span><span>Amount</span><span></span></div><div id="transaction-list"></div></section>
+    </main>
+    <div class="modal-backdrop" id="transaction-modal" hidden><section class="modal"><header class="modal-header"><div><p class="modal-eyebrow">NEW ACTIVITY</p><h2>Add transaction</h2></div><button class="icon-button modal-close" type="button" aria-label="Close">×</button></header><form id="transaction-form"><div class="form-grid"><div class="form-field"><label for="transaction-name">Transaction name</label><input id="transaction-name" required></div><div class="form-field"><label for="transaction-type">Type</label><select id="transaction-type"><option>Expense</option><option>Income</option></select></div><div class="form-field"><label for="transaction-category">Category</label><select id="transaction-category"><option>Food</option><option>Shopping</option><option>Transportation</option><option>Bills</option><option>Entertainment</option><option>Income</option></select></div><div class="form-field"><label for="transaction-account">Account</label><select id="transaction-account"><option>HDFC Bank •••• 4589</option><option>ICICI Bank •••• 9214</option><option>Axis Bank •••• 6731</option></select></div><div class="form-field"><label for="transaction-date">Date</label><input id="transaction-date" type="date" value="2026-11-22" required></div><div class="form-field"><label for="transaction-amount">Amount</label><div class="currency-input"><span>₹</span><input id="transaction-amount" type="number" min="1" required></div></div></div><footer class="modal-actions"><button class="secondary-button modal-close" type="button">Cancel</button><button class="primary-button" type="submit">Add transaction</button></footer></form></section></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

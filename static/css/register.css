@@ -1,0 +1,338 @@
+:root {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #1b2b23;
+    background: #f5f8f5;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    padding: 2rem;
+    display: grid;
+    place-items: center;
+}
+
+.registration-layout {
+    width: min(100%, 68rem);
+    min-height: min(48rem, calc(100vh - 4rem));
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    overflow: hidden;
+    border: 1px solid #e2eae4;
+    border-radius: 1.5rem;
+    background: #fff;
+    box-shadow: 0 1.5rem 5rem rgb(28 69 47 / 10%);
+}
+
+.brand-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    padding: clamp(2rem, 5vw, 3.5rem);
+    color: #fff;
+    background: linear-gradient(145deg, #155b3c, #267b50 68%, #32895b);
+}
+
+.brand {
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: fit-content;
+    color: inherit;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    text-decoration: none;
+}
+
+.brand-mark {
+    width: 2.35rem;
+    height: 2.35rem;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgb(255 255 255 / 35%);
+    border-radius: 0.75rem;
+    background: rgb(255 255 255 / 12%);
+    font-size: 1.1rem;
+}
+
+.brand-message {
+    z-index: 1;
+    max-width: 25rem;
+    margin: 4rem 0;
+}
+
+.brand-eyebrow,
+.eyebrow {
+    margin: 0 0 0.9rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.brand-eyebrow {
+    color: #c8ead5;
+}
+
+.brand-message h1 {
+    margin: 0;
+    font-size: clamp(2.6rem, 5vw, 4.2rem);
+    line-height: 1.06;
+    letter-spacing: -0.065em;
+}
+
+.brand-message > p:last-child {
+    max-width: 21rem;
+    margin: 1.25rem 0 0;
+    color: #d3eadc;
+    font-size: 1rem;
+    line-height: 1.7;
+}
+
+.brand-tagline {
+    z-index: 1;
+    margin: 0;
+    color: #e1f1e7;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.decorative-orb {
+    position: absolute;
+    display: block;
+    border: 1px solid rgb(255 255 255 / 12%);
+    border-radius: 50%;
+}
+
+.orb-one {
+    width: 24rem;
+    height: 24rem;
+    right: -13rem;
+    top: 16%;
+    background: rgb(255 255 255 / 4%);
+}
+
+.orb-two {
+    width: 17rem;
+    height: 17rem;
+    right: -8rem;
+    top: 25%;
+}
+
+.form-panel {
+    width: min(100%, 33rem);
+    align-self: center;
+    justify-self: center;
+    padding: clamp(2rem, 5vw, 4rem);
+}
+
+.form-heading {
+    margin-bottom: 1.8rem;
+}
+
+.mobile-brand {
+    display: none;
+}
+
+.eyebrow {
+    color: #338157;
+}
+
+.form-heading h2 {
+    margin: 0;
+    font-size: clamp(1.9rem, 3vw, 2.35rem);
+    letter-spacing: -0.055em;
+}
+
+.form-intro {
+    margin: 0.6rem 0 0;
+    color: #718078;
+    font-size: 0.96rem;
+}
+
+.form-field {
+    margin-bottom: 1.1rem;
+}
+
+.form-field > label {
+    display: block;
+    margin-bottom: 0.45rem;
+    color: #34443b;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.form-control {
+    width: 100%;
+    min-height: 3.15rem;
+    padding: 0.78rem 0.9rem;
+    border: 1px solid #dce5de;
+    border-radius: 0.65rem;
+    outline: none;
+    background: #fff;
+    color: #1b2b23;
+    font: inherit;
+    font-size: 0.93rem;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.form-control::placeholder {
+    color: #a0aaa3;
+}
+
+.form-control:focus {
+    border-color: #3a9461;
+    box-shadow: 0 0 0 3px rgb(58 148 97 / 13%);
+}
+
+.password-control {
+    position: relative;
+}
+
+.password-control .form-control {
+    padding-right: 4.5rem;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.85rem;
+    padding: 0.25rem;
+    transform: translateY(-50%);
+    border: 0;
+    background: none;
+    color: #337b52;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.password-toggle:focus-visible,
+a:focus-visible,
+.submit-button:focus-visible {
+    outline: 3px solid #8cc9a5;
+    outline-offset: 3px;
+}
+
+.field-errors {
+    display: grid;
+    gap: 0.2rem;
+    margin-top: 0.35rem;
+    color: #b13d38;
+    font-size: 0.78rem;
+}
+
+.submit-button {
+    width: 100%;
+    min-height: 3.2rem;
+    margin-top: 0.5rem;
+    border: 0;
+    border-radius: 0.7rem;
+    background: #24784c;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.96rem;
+    font-weight: 700;
+    transition: background 150ms ease, transform 150ms ease;
+}
+
+.submit-button:hover {
+    transform: translateY(-1px);
+    background: #1b653e;
+}
+
+.flash-messages {
+    margin: 0 0 1.2rem;
+}
+
+.flash-message {
+    margin: 0;
+    padding: 0.8rem 0.9rem;
+    border-radius: 0.6rem;
+    font-size: 0.87rem;
+    line-height: 1.5;
+}
+
+.flash-error {
+    border: 1px solid #f0cfcd;
+    background: #fff5f4;
+    color: #9c342f;
+}
+
+.flash-success {
+    border: 1px solid #cce5d4;
+    background: #f0f8f2;
+    color: #246842;
+}
+
+.login-prompt {
+    margin: 1.5rem 0 0;
+    color: #69776f;
+    text-align: center;
+    font-size: 0.88rem;
+}
+
+.login-prompt a {
+    color: #24784c;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.login-prompt a:hover {
+    text-decoration: underline;
+}
+
+.security-note {
+    margin: 1rem 0 0;
+    color: #98a29b;
+    text-align: center;
+    font-size: 0.75rem;
+}
+
+@media (max-width: 760px) {
+    body {
+        padding: 1rem;
+    }
+
+    .registration-layout {
+        min-height: auto;
+        grid-template-columns: 1fr;
+        border-radius: 1rem;
+    }
+
+    .brand-panel {
+        display: none;
+    }
+
+    .form-panel {
+        padding: clamp(1.5rem, 7vw, 2.5rem);
+    }
+
+    .mobile-brand {
+        display: block;
+        margin: 0 0 2rem;
+        color: #24784c;
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+
+    .mobile-brand span {
+        display: block;
+        margin-top: 0.2rem;
+        color: #829087;
+        font-size: 0.75rem;
+        font-weight: 400;
+    }
+}

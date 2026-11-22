@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Understand your financial habits with Rupeevo reports and analytics.">
+    <title>Reports &amp; Analytics | Rupeevo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+    <script defer src="{{ url_for('static', filename='js/app-shell.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/reports.js') }}"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <a class="brand" href="{{ url_for('main.home') }}" aria-label="Rupeevo home">
+            <span class="brand-mark" aria-hidden="true">R</span>
+            <span>Rupeevo</span>
+        </a>
+        <nav class="main-nav" aria-label="Main navigation">
+            <a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>Overview</a>
+            <a href="{{ url_for('main.home') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm2-4h14l2 4H3Zm12 9h4v3h-4Z"/></svg>Bank Accounts</a>
+            <a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m5 10V5m6 14v-7m5 7V3"/></svg>Transactions</a>
+            <a href="{{ url_for('main.budgets') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.4 1.3-2.5 3-2.5s3 1 3 2.2-1 2-3 2.8-3 1.5-3 3 1.3 2 3 2 3-1.1 3-2.5"/></svg>Budgets</a>
+            <a href="{{ url_for('main.savings') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-7-10A4 4 0 0 1 12 9a4 4 0 0 1 7 2c0 5.6-7 10-7 10Z"/></svg>Savings Goals</a>
+            <a href="{{ url_for('main.recurring') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Recurring</a>
+            <a href="{{ url_for('main.insights') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M8 14c-2-1.3-3-3.5-3-5.5a7 7 0 0 1 14 0c0 2-1 4.2-3 5.5-.8.6-1 1.1-1 1.5H9c0-.4-.2-.9-1-1.5Z"/></svg>Smart Insights</a>
+            <a class="active" href="{{ url_for('main.reports') }}" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5Zm3 4h8M8 11h3m-3 4h8"/></svg>Reports</a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="profile-button" type="button">
+                <span class="avatar">AS</span>
+                <span class="profile-copy"><strong>Aanya Sharma</strong><small>Personal account</small></span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+            </button>
+        </div>
+    </aside>
+
+    <main class="workspace">
+        <header class="topbar">
+            <div>
+                <p class="breadcrumb">Insights <span>/</span> Reports &amp; Analytics</p>
+                <h1>Reports &amp; Analytics</h1>
+            </div>
+            <div class="topbar-actions">
+                <div class="period-tabs" role="tablist" aria-label="Report period">
+                    <button type="button" data-period="Daily">Daily</button>
+                    <button type="button" data-period="Weekly">Weekly</button>
+                    <button class="active" type="button" data-period="Monthly">Monthly</button>
+                    <button type="button" data-period="Yearly">Yearly</button>
+                </div>
+                <button class="export-button" type="button" id="download-menu-toggle" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 20h14"/></svg>
+                    Download
+                </button>
+                <div class="export-menu" id="export-menu" hidden>
+                    <button type="button" data-export="CSV">Download CSV</button>
+                    <button type="button" data-export="PDF">Download PDF</button>
+                </div>
+            </div>
+        </header>
+
+        <section class="filter-row" aria-label="Report filters">
+            <div class="filter-control">
+                <label for="range-start">Custom range</label>
+                <div class="date-range">
+                    <input id="range-start" type="date" value="2026-11-01" aria-label="Range start">
+                    <span>to</span>
+                    <input id="range-end" type="date" value="2026-11-22" aria-label="Range end">
+                </div>
+            </div>
+            <div class="comparison-control">
+                <span>Compare</span>
+                <select id="month-a" aria-label="First month">
+                    <option>November 2026</option>
+                    <option>October 2026</option>
+                    <option>September 2026</option>
+                </select>
+                <span>with</span>
+                <select id="month-b" aria-label="Second month">
+                    <option>October 2026</option>
+                    <option>September 2026</option>
+                    <option>November 2026</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="summary-grid" aria-label="Financial summary">
+            <article class="summary-card">
+                <div class="summary-heading"><span>Total income</span><i class="summary-icon income"><svg viewBox="0 0 24 24"><path d="M12 20V4m-5 5 5-5 5 5"/></svg></i></div>
+                <strong id="total-income">₹82,500</strong>
+                <p><b class="positive">+12.4%</b> from previous period</p>
+            </article>
+            <article class="summary-card">
+                <div class="summary-heading"><span>Total expenses</span><i class="summary-icon expense"><svg viewBox="0 0 24 24"><path d="M12 4v16m5-5-5 5-5-5"/></svg></i></div>
+                <strong id="total-expenses">₹34,250</strong>
+                <p><b class="positive">-8.4%</b> from previous period</p>
+            </article>
+            <article class="summary-card">
+                <div class="summary-heading"><span>Net savings</span><i class="summary-icon savings"><svg viewBox="0 0 24 24"><path d="M4 16c4 0 4-8 8-8s4 8 8 8M4 20h16"/></svg></i></div>
+                <strong id="net-savings">₹48,250</strong>
+                <p><b>58.5%</b> savings rate</p>
+            </article>
+            <article class="summary-card">
+                <div class="summary-heading"><span>Daily average</span><i class="summary-icon average"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i></div>
+                <strong id="daily-average">₹1,557</strong>
+                <p>Across 22 active days</p>
+            </article>
+        </section>
+
+        <section class="analytics-grid">
+            <article class="chart-card category-chart-card">
+                <div class="chart-heading">
+                    <div><h2>Spending by category</h2><p>Where your money went</p></div>
+                    <button class="card-option" type="button" id="category-view-toggle">View details</button>
+                </div>
+                <div class="category-chart-layout">
+                    <div class="donut-chart" id="category-donut" role="img" aria-label="Category spending donut chart">
+                        <div class="donut-center"><span>Total spent</span><strong>₹34.2K</strong></div>
+                    </div>
+                    <div class="chart-legend" id="category-legend"></div>
+                </div>
+            </article>
+
+            <article class="chart-card">
+                <div class="chart-heading">
+                    <div><h2>Income vs Expenses</h2><p>Monthly cash flow</p></div>
+                    <div class="chart-legend-inline"><span><i class="income-dot"></i>Income</span><span><i class="expense-dot"></i>Expenses</span></div>
+                </div>
+                <div class="bar-chart" id="income-expense-chart" aria-label="Income and expense bar chart"></div>
+            </article>
+
+            <article class="chart-card">
+                <div class="chart-heading">
+                    <div><h2>Cash vs Digital</h2><p>Spending method</p></div>
+                    <span class="comparison-badge">Digital 72%</span>
+                </div>
+                <div class="cash-digital">
+                    <div class="method-row">
+                        <div><span class="method-icon digital">D</span><strong>Digital</strong></div>
+                        <div class="method-track"><span style="width:72%"></span></div>
+                        <strong>₹24,660</strong>
+                    </div>
+                    <div class="method-row">
+                        <div><span class="method-icon cash">C</span><strong>Cash</strong></div>
+                        <div class="method-track cash"><span style="width:28%"></span></div>
+                        <strong>₹9,590</strong>
+                    </div>
+                </div>
+            </article>
+
+            <article class="chart-card trend-card">
+                <div class="chart-heading">
+                    <div><h2>Monthly spending trend</h2><p>Last 6 months</p></div>
+                    <div class="trend-summary"><span>Average</span><strong>₹37.8K</strong></div>
+                </div>
+                <div class="line-chart" id="trend-chart" aria-label="Monthly spending trend chart"></div>
+            </article>
+        </section>
+
+        <section class="insights-grid">
+            <article class="insight-card highest-card">
+                <div class="insight-heading"><div><h2>Highest spending categories</h2><p>Compared with your monthly limit</p></div></div>
+                <div class="rank-list" id="rank-list"></div>
+            </article>
+            <article class="insight-card bank-card">
+                <div class="insight-heading"><div><h2>Bank-wise spending</h2><p>Transactions by account</p></div></div>
+                <div class="bank-list" id="bank-list"></div>
+            </article>
+            <article class="insight-card stats-card">
+                <div class="insight-heading"><div><h2>Key statistics</h2><p>November highlights</p></div></div>
+                <div class="stats-list">
+                    <div><span>Largest expense</span><strong>₹6,200</strong><small>Travel · 21 Nov</small></div>
+                    <div><span>Most active day</span><strong>Saturday</strong><small>₹5,840 total</small></div>
+                    <div><span>Transactions</span><strong>48</strong><small>31 purchases · 17 credits</small></div>
+                </div>
+            </article>
+        </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

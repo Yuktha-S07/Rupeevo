@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Manage and reconcile your bank accounts in Rupeevo.">
+    <title>Bank Accounts | Rupeevo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script defer src="{{ url_for('static', filename='js/app-shell.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <a class="brand" href="{{ url_for('main.home') }}" aria-label="Rupeevo home">
+            <span class="brand-mark" aria-hidden="true">R</span>
+            <span>Rupeevo</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Main navigation">
+            <a href="{{ url_for('main.overview') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>
+                Overview
+            </a>
+            <a class="active" href="{{ url_for('main.home') }}" aria-current="page">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm2-4h14l2 4H3Zm12 9h4v3h-4Z"/></svg>
+                Bank Accounts
+            </a>
+            <a href="{{ url_for('main.transactions') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m5 10V5m6 14v-7m5 7V3"/></svg>
+                Transactions
+            </a>
+            <a href="{{ url_for('main.budgets') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.4 1.3-2.5 3-2.5s3 1 3 2.2-1 2-3 2.8-3 1.5-3 3 1.3 2 3 2 3-1.1 3-2.5"/></svg>
+                Budgets
+            </a>
+            <a href="{{ url_for('main.savings') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-7-10A4 4 0 0 1 12 9a4 4 0 0 1 7 2c0 5.6-7 10-7 10Z"/></svg>
+                Savings Goals
+            </a>
+            <a href="{{ url_for('main.recurring') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+                Recurring
+            </a>
+            <a href="{{ url_for('main.insights') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M8 14c-2-1.3-3-3.5-3-5.5a7 7 0 0 1 14 0c0 2-1 4.2-3 5.5-.8.6-1 1.1-1 1.5H9c0-.4-.2-.9-1-1.5Z"/></svg>
+                Smart Insights
+            </a>
+            <a href="{{ url_for('main.reports') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5Zm3 4h8M8 11h3m-3 4h8"/></svg>
+                Reports
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <button class="profile-button" type="button" aria-label="Open profile menu">
+                <span class="avatar">AS</span>
+                <span class="profile-copy">
+                    <strong>Aanya Sharma</strong>
+                    <small>Personal account</small>
+                </span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+            </button>
+        </div>
+    </aside>
+
+    <main class="workspace">
+        <header class="topbar">
+            <div>
+                <p class="breadcrumb">Accounts <span>/</span> Bank Accounts</p>
+                <h1>Bank Accounts</h1>
+            </div>
+            <button class="primary-button" type="button" id="open-add-account">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                Add Bank Account
+            </button>
+        </header>
+
+        <section class="summary-grid" aria-label="Account summary">
+            <article class="summary-card">
+                <div class="summary-heading">
+                    <span>Total online balance</span>
+                    <span class="summary-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm2-4h14l2 4H3Zm12 9h4v3h-4Z"/></svg>
+                    </span>
+                </div>
+                <strong id="total-balance">₹1,42,580.00</strong>
+                <p><span class="positive">+₹8,420</span> this month</p>
+            </article>
+            <article class="summary-card summary-card-compact">
+                <div class="summary-heading">
+                    <span>Accounts linked</span>
+                    <span class="summary-icon neutral" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M5 21V5h14v16M8 8h8M8 12h5M8 16h3"/></svg>
+                    </span>
+                </div>
+                <strong id="account-count">3</strong>
+                <p>Across 3 banks</p>
+            </article>
+            <article class="summary-card summary-card-compact">
+                <div class="summary-heading">
+                    <span>Needs review</span>
+                    <span class="summary-icon warning" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4ZM12 9v5m0 3v.1"/></svg>
+                    </span>
+                </div>
+                <strong id="review-count">1</strong>
+                <p>Account to reconcile</p>
+            </article>
+        </section>
+
+        <section class="accounts-section" aria-labelledby="accounts-title">
+            <div class="section-heading">
+                <div>
+                    <h2 id="accounts-title">Your accounts</h2>
+                    <p>Balances recorded across your bank accounts</p>
+                </div>
+                <button class="text-button" type="button" id="reconcile-all">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+                    Reconcile balances
+                </button>
+            </div>
+            <div class="accounts-grid" id="accounts-grid"></div>
+        </section>
+    </main>
+
+    <div class="modal-backdrop" id="account-modal" hidden>
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+            <header class="modal-header">
+                <div>
+                    <p class="modal-eyebrow" id="account-modal-eyebrow">NEW ACCOUNT</p>
+                    <h2 id="account-modal-title">Add Bank Account</h2>
+                </div>
+                <button class="icon-button modal-close" type="button" aria-label="Close">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+            </header>
+            <form id="account-form">
+                <input type="hidden" id="account-id">
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="bank-name">Bank name</label>
+                        <input id="bank-name" name="bankName" type="text" placeholder="e.g. HDFC Bank" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="account-nickname">Account nickname</label>
+                        <input id="account-nickname" name="nickname" type="text" placeholder="e.g. Everyday account" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="account-number">Account number</label>
+                        <input id="account-number" name="accountNumber" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter account number" maxlength="18" required>
+                        <small>Stored only as a masked account reference in this interface.</small>
+                    </div>
+                    <div class="form-field">
+                        <label for="account-type">Account type</label>
+                        <select id="account-type" name="accountType" required>
+                            <option value="">Select type</option>
+                            <option>Savings Account</option>
+                            <option>Current Account</option>
+                            <option>Salary Account</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="opening-balance">Opening balance</label>
+                        <div class="currency-input"><span>₹</span><input id="opening-balance" name="openingBalance" type="number" min="0" step="0.01" placeholder="0.00" required></div>
+                    </div>
+                    <div class="form-field">
+                        <label for="current-balance">Current balance</label>
+                        <div class="currency-input"><span>₹</span><input id="current-balance" name="currentBalance" type="number" min="0" step="0.01" placeholder="0.00" required></div>
+                    </div>
+                </div>
+                <div class="security-note">Rupeevo never asks for UPI PINs, banking passwords or OTPs.</div>
+                <footer class="modal-actions">
+                    <button class="secondary-button modal-close" type="button">Cancel</button>
+                    <button class="primary-button" type="submit" id="save-account-button">Add account</button>
+                </footer>
+            </form>
+        </section>
+    </div>
+
+    <div class="modal-backdrop" id="reconcile-modal" hidden>
+        <section class="modal reconcile-modal" role="dialog" aria-modal="true" aria-labelledby="reconcile-title">
+            <header class="modal-header">
+                <div>
+                    <p class="modal-eyebrow">BALANCE CHECK</p>
+                    <h2 id="reconcile-title">Reconcile Bank Balance</h2>
+                </div>
+                <button class="icon-button modal-close" type="button" aria-label="Close">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+            </header>
+            <div class="reconcile-account" id="reconcile-account"></div>
+            <form id="reconcile-form">
+                <input type="hidden" id="reconcile-account-id">
+                <div class="balance-comparison">
+                    <div>
+                        <span>Calculated balance</span>
+                        <strong id="calculated-balance">₹0.00</strong>
+                    </div>
+                    <div class="comparison-divider" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M5 12h14m-4-4 4 4-4 4"/></svg>
+                    </div>
+                    <div>
+                        <label for="reported-balance">Bank-reported / confirmed balance</label>
+                        <div class="currency-input"><span>₹</span><input id="reported-balance" type="number" min="0" step="0.01" required></div>
+                    </div>
+                </div>
+                <div class="difference-box" id="difference-box">
+                    <span>Difference</span>
+                    <strong id="difference-amount">₹0.00</strong>
+                </div>
+                <button class="review-button" type="button" id="review-transactions">Review recent transactions</button>
+                <footer class="modal-actions">
+                    <button class="secondary-button modal-close" type="button">Cancel</button>
+                    <button class="primary-button" type="submit">Confirm &amp; update</button>
+                </footer>
+            </form>
+        </section>
+    </div>
+
+    <div class="modal-backdrop" id="transactions-modal" hidden>
+        <section class="modal transactions-modal" role="dialog" aria-modal="true" aria-labelledby="transactions-title">
+            <header class="modal-header">
+                <div>
+                    <p class="modal-eyebrow">ACCOUNT ACTIVITY</p>
+                    <h2 id="transactions-title">Account Transactions</h2>
+                </div>
+                <button class="icon-button modal-close" type="button" aria-label="Close">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+            </header>
+            <div class="transactions-account" id="transactions-account"></div>
+            <div class="transaction-list" id="transaction-list"></div>
+        </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Manage Rupeevo preferences and privacy settings.">
+    <title>Settings | Rupeevo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/account-settings.css') }}">
+    <script defer src="{{ url_for('static', filename='js/app-shell.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/account-settings.js') }}"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <a class="brand" href="{{ url_for('main.home') }}"><span class="brand-mark">R</span><span>Rupeevo</span></a>
+        <nav class="main-nav" aria-label="Main navigation">
+            <a href="#"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>Overview</a>
+            <a href="{{ url_for('main.home') }}"><svg viewBox="0 0 24 24"><path d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm2-4h14l2 4H3Zm12 9h4v3h-4Z"/></svg>Bank Accounts</a>
+            <a href="#"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m6 14v-7m5 7V3"/></svg>Transactions</a>
+            <a href="{{ url_for('main.budgets') }}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.4 1.3-2.5 3-2.5s3 1 3 2.2-1 2-3 2.8-3 1.5-3 3 1.3 2 3 2 3-1.1 3-2.5"/></svg>Budgets</a>
+            <a href="{{ url_for('main.savings') }}"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10A4 4 0 0 1 12 9a4 4 0 0 1 7 2c0 5.6-7 10-7 10Z"/></svg>Savings Goals</a>
+            <a href="{{ url_for('main.recurring') }}"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Recurring</a>
+            <a href="{{ url_for('main.insights') }}"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M8 14c-2-1.3-3-3.5-3-5.5a7 7 0 0 1 14 0c0 2-1 4.2-3 5.5-.8.6-1 1.1-1 1.5H9c0-.4-.2-.9-1-1.5Z"/></svg>Smart Insights</a>
+            <a href="{{ url_for('main.reports') }}"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5Zm3 4h8M8 11h3m-3 4h8"/></svg>Reports</a>
+        </nav>
+        <div class="sidebar-footer"><button class="profile-button active-profile" type="button" id="settings-profile"><span class="avatar">AS</span><span class="profile-copy"><strong>Aanya Sharma</strong><small>Personal account</small></span><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+    </aside>
+
+    <main class="workspace">
+        <header class="topbar"><div><p class="breadcrumb">Account <span>/</span> Settings</p><h1>Settings</h1></div><a class="secondary-button" href="{{ url_for('main.profile') }}">View profile</a></header>
+        <section class="settings-layout">
+            <nav class="settings-nav" aria-label="Settings sections">
+                <a class="active" href="#preferences">Preferences</a><a href="#notifications">Notifications</a><a href="#privacy">Privacy</a><a href="#account">Account</a>
+            </nav>
+            <div class="settings-content">
+                <section class="settings-card" id="preferences">
+                    <div class="settings-heading"><div><p class="section-kicker">GENERAL</p><h2>Preferences</h2></div></div>
+                    <div class="setting-row"><div><strong>Currency</strong><span>Used for balances and reports</span></div><select id="currency-setting" aria-label="Currency"><option value="INR">Indian Rupee (₹)</option><option value="USD">US Dollar ($)</option><option value="EUR">Euro (€)</option></select></div>
+                    <div class="setting-row"><div><strong>Date format</strong><span>How dates are displayed</span></div><select id="date-format" aria-label="Date format"><option>22 Nov 2026</option><option>Nov 22, 2026</option><option>2026-11-22</option></select></div>
+                </section>
+
+                <section class="settings-card" id="notifications">
+                    <div class="settings-heading"><div><p class="section-kicker">UPDATES</p><h2>Notifications</h2></div></div>
+                    <div class="setting-row"><div><strong>Daily summary</strong><span>Receive a snapshot of today's activity</span></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+                    <div class="setting-row"><div><strong>Weekly summary</strong><span>Weekly spending and savings summary</span></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+                    <div class="setting-row"><div><strong>Monthly summary</strong><span>Monthly report at the start of each month</span></div><label class="switch"><input type="checkbox"><span></span></label></div>
+                    <div class="setting-row"><div><strong>Budget alerts</strong><span>Warn me before a budget is reached or exceeded</span></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+                    <div class="threshold-row"><label for="budget-threshold">Alert threshold</label><select id="budget-threshold"><option>70% of budget</option><option selected>80% of budget</option><option>90% of budget</option></select></div>
+                </section>
+
+                <section class="settings-card" id="privacy">
+                    <div class="settings-heading"><div><p class="section-kicker">CONTROL</p><h2>Privacy &amp; Data</h2></div></div>
+                    <div class="setting-row"><div><strong>Analytics</strong><span>Improve personal insights from transaction patterns</span></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+                    <div class="setting-row"><div><strong>Download my data</strong><span>Export profile and financial activity</span></div><button class="outline-button" type="button" id="export-data">Export CSV</button></div>
+                </section>
+
+                <section class="settings-card" id="account">
+                    <div class="settings-heading"><div><p class="section-kicker">SESSION &amp; ACCOUNT</p><h2>Account management</h2></div></div>
+                    <div class="setting-row"><div><strong>Password &amp; security</strong><span>Update login credentials</span></div><a class="outline-button" href="{{ url_for('main.profile') }}#password">Manage</a></div>
+                    <div class="setting-row"><div><strong>Log out</strong><span>End this session on this device</span></div><button class="outline-button logout-button" type="button" id="logout-account">Log out</button></div>
+                    <div class="setting-row danger-row"><div><strong>Deactivate account</strong><span>Permanently disable access to Rupeevo</span></div><button class="danger-button" type="button" id="deactivate-account">Deactivate</button></div>
+                </section>
+            </div>
+        </section>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
