@@ -16,6 +16,19 @@ from services.user_service import create_user, email_exists
 auth_bp = Blueprint("auth", __name__)
 
 
+def database_error_message(error, fallback: str) -> str:
+    """Return actionable guidance for a TiDB Cloud IP allowlist rejection."""
+    if (
+        getattr(error, "errno", None) == 1105
+        and "not allowed to connect to your cluster" in str(error).lower()
+    ):
+        return (
+            "The database is blocking this server. Add its outbound IP address "
+            "to your TiDB Cloud IP access list, then try again."
+        )
+    return fallback
+
+
 # ---------------------------------------------------------------------------
 # Reusable validators
 # ---------------------------------------------------------------------------
@@ -132,8 +145,14 @@ def login():
                 (identifier, identifier),
             )
             user = cursor.fetchone()
-        except MySQLError:
-            flash("We couldn't sign you in right now. Please try again.", "error")
+        except MySQLError as exc:
+            flash(
+                database_error_message(
+                    exc,
+                    "We couldn't sign you in right now. Please try again.",
+                ),
+                "error",
+            )
             return render_template("login.html", form=form)
         finally:
             if cursor is not None:
@@ -192,7 +211,13 @@ def register():
                 flash("An account with that email already exists.", "error")
             else:
                 # Keep database details out of the response.
-                flash("The database is unavailable. Please try again later.", "error")
+                flash(
+                    database_error_message(
+                        exc,
+                        "The database is unavailable. Please try again later.",
+                    ),
+                    "error",
+                )
             return render_template("register.html", form=form)
 
         session.clear()
