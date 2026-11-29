@@ -19,12 +19,9 @@ NAV_ITEMS = [
     {"id": "cash", "label": "Cash Management", "endpoint": "main.cash", "icon": "wallet"},
     {"id": "banks", "label": "Bank Accounts", "endpoint": "main.banks", "icon": "bank"},
     {"id": "budgets", "label": "Budgets", "endpoint": "main.budgets", "icon": "pie"},
-    {"id": "reports", "label": "Reports & Analytics", "endpoint": "main.reports", "icon": "chart"},
     {"id": "goals", "label": "Savings Goals", "endpoint": "main.goals", "icon": "target"},
     {"id": "recurring", "label": "Recurring Payments", "endpoint": "main.recurring", "icon": "repeat"},
-    {"id": "insights", "label": "Smart Insights", "endpoint": "main.insights", "icon": "sparkles"},
     {"id": "settings", "label": "Settings", "endpoint": "main.settings", "icon": "settings"},
-    {"id": "profile", "label": "Profile", "endpoint": "main.profile", "icon": "user"},
 ]
 
 SAMPLE = {
@@ -110,13 +107,47 @@ SAMPLE = {
         {"name": "Mutual Fund SIP", "category": "Investments", "amount": 10000.0, "due": "10 Dec 2026", "auto": True, "icon": "trend"},
         {"name": "Gym Membership", "category": "Health", "amount": 1500.0, "due": "02 Dec 2026", "auto": False, "icon": "heart"},
     ],
-    "insights": [
-        {"tone": "positive", "icon": "trend", "title": "You spent 18% less on dining", "text": "Your food spending dropped from ₹10,270 to ₹8,420 this month. Small choices are adding up."},
-        {"tone": "positive", "icon": "target", "title": "Savings rate improved to 28%", "text": "You saved ₹73,560 this month — ₹11,200 more than last month."},
-        {"tone": "warning", "icon": "alert", "title": "Shopping is close to its budget", "text": "You have used 68% of your shopping budget with 9 days left in the month."},
-        {"tone": "info", "icon": "repeat", "title": "3 payments due in the next 10 days", "text": "Rent, electricity and your SIP are coming up. Keep ₹31,900 ready."},
-    ],
 }
+
+# The application starts as an empty workspace. Sample numbers are deliberately
+# not exposed as real user data; database-backed values replace these in production.
+SAMPLE.update({
+    "user": {
+        "name": "Rupeevo User",
+        "email": "",
+        "initials": "RU",
+        "member_since": "Just joined",
+    },
+    "summary": {
+        "balance": 0,
+        "physical_cash": 0,
+        "online_balance": 0,
+        "income": 0,
+        "expenses": 0,
+        "saved": 0,
+        "income_change": 0,
+        "expense_change": 0,
+        "saved_change": 0,
+    },
+    "transactions": [],
+    "accounts": [],
+    "cash": {
+        "in_hand": 0,
+        "opening_balance": 0,
+        "actual_balance": 0,
+        "last_counted": "Not counted",
+        "categories": [
+            "Bank withdrawal", "Cash income", "Refund", "Groceries", "Food & Dining",
+            "Transport", "Shopping", "Bills & Utilities", "Transfer to bank", "Other",
+        ],
+        "denominations": [],
+        "activity": [],
+    },
+    "budgets": [],
+    "goals": [],
+    "recurring": [],
+    "insights": [],
+})
 
 
 def _group_indian(digits: str) -> str:
@@ -249,11 +280,6 @@ def budgets():
     return render_page("budgets.html", "budgets", "Budgets")
 
 
-@main_bp.route("/reports")
-def reports():
-    return render_page("reports.html", "reports", "Reports & Analytics")
-
-
 @main_bp.route("/goals")
 def goals():
     return render_page("goals.html", "goals", "Savings Goals")
@@ -264,11 +290,6 @@ def recurring():
     return render_page("recurring.html", "recurring", "Recurring Payments")
 
 
-@main_bp.route("/insights")
-def insights():
-    return render_page("insights.html", "insights", "Smart Insights")
-
-
 @main_bp.route("/settings")
 def settings():
     return render_page("settings.html", "settings", "Settings")
@@ -277,3 +298,10 @@ def settings():
 @main_bp.route("/profile")
 def profile():
     return render_page("profile.html", "profile", "Profile")
+
+
+@main_bp.route("/reports")
+@main_bp.route("/insights")
+def removed_finance_pages():
+    """Keep old links from sending users to removed workspace pages."""
+    return redirect(url_for("main.dashboard"))

@@ -71,15 +71,6 @@
           </div>
 
           <div class="topbar-right">
-            <label class="search-box">
-              {{ icon('search', 18) }}
-              <input type="search" placeholder="Search transactions, accounts..." aria-label="Search" />
-              <kbd>Ctrl K</kbd>
-            </label>
-            <button class="icon-button notification-button" type="button" aria-label="Notifications">
-              {{ icon('bell', 20) }}
-              <span class="notification-dot"></span>
-            </button>
             <a href="{{ url_for('main.profile') }}" class="topbar-avatar avatar avatar-emerald" aria-label="Your profile">{{ sample.user.initials }}</a>
           </div>
         </header>

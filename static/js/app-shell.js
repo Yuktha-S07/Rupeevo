@@ -18,8 +18,6 @@ document.querySelectorAll(".main-nav a").forEach((link) => {
             "Budgets": "/budgets",
             "Savings Goals": "/savings",
             "Recurring": "/recurring",
-            "Smart Insights": "/insights",
-            "Reports": "/reports"
         };
         if (routes[label]) link.setAttribute("href", routes[label]);
     }

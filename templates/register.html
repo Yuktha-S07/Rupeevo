@@ -33,7 +33,7 @@
 
   <div class="field">
     {{ form.full_name.label }}
-    {{ form.full_name(autocomplete="name", placeholder="Aarav Sharma", aria_describedby="full_name-error", aria_invalid="true" if form.full_name.errors else "false") }}
+    {{ form.full_name(autocomplete="name", placeholder="Enter your full name", aria_describedby="full_name-error", aria_invalid="true" if form.full_name.errors else "false") }}
     <span id="full_name-error" class="error" role="alert">{% for error in form.full_name.errors %}{{ error }}{% endfor %}</span>
   </div>
 

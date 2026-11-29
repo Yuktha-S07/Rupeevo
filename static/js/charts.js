@@ -56,7 +56,7 @@
   makeLine("cashFlowChart", [
     {
       label: "Income",
-      data: [112000, 118000, 120500, 124000, 128000, 132500],
+      data: [0, 0, 0, 0, 0, 0],
       borderColor: emeraldDark,
       backgroundColor: "rgba(16, 185, 129, 0.10)",
       fill: true,
@@ -67,7 +67,7 @@
     },
     {
       label: "Expenses",
-      data: [62000, 58400, 61200, 59800, 63200, 58940],
+      data: [0, 0, 0, 0, 0, 0],
       borderColor: blue,
       backgroundColor: "rgba(59, 130, 246, 0.06)",
       fill: true,
@@ -85,7 +85,7 @@
       data: {
         labels: ["Food & Dining", "Shopping", "Transport", "Utilities", "Entertainment"],
         datasets: [{
-          data: [8420, 6750, 3200, 4180, 2490],
+          data: [0, 0, 0, 0, 0],
           backgroundColor: [emerald, blue, violet, amber, rose],
           borderWidth: 0,
           hoverOffset: 5,
@@ -114,8 +114,8 @@
       data: {
         labels: months,
         datasets: [
-          { label: "Income", data: [112000, 118000, 120500, 124000, 128000, 132500], backgroundColor: emerald, borderRadius: 6, barPercentage: 0.7 },
-          { label: "Expenses", data: [62000, 58400, 61200, 59800, 63200, 58940], backgroundColor: "#a7efcf", borderRadius: 6, barPercentage: 0.7 },
+          { label: "Income", data: [0, 0, 0, 0, 0, 0], backgroundColor: emerald, borderRadius: 6, barPercentage: 0.7 },
+          { label: "Expenses", data: [0, 0, 0, 0, 0, 0], backgroundColor: "#a7efcf", borderRadius: 6, barPercentage: 0.7 },
         ],
       },
       options: {
@@ -130,7 +130,7 @@
 
   makeLine("savingsTrendChart", [{
     label: "Saved",
-    data: [42000, 48000, 55000, 61000, 68000, 73560],
+    data: [0, 0, 0, 0, 0, 0],
     borderColor: emerald,
     backgroundColor: "rgba(16, 185, 129, 0.12)",
     fill: true,
@@ -148,7 +148,7 @@
         labels: months,
         datasets: [{
           label: "Net cash flow",
-          data: [18000, -4200, 6500, -2800, 9200, -3500],
+          data: [0, 0, 0, 0, 0, 0],
           backgroundColor: [emerald, rose, emerald, rose, emerald, rose],
           borderRadius: 6,
           barPercentage: 0.6,
@@ -173,7 +173,7 @@
       data: {
         labels: ["Digital", "Physical cash"],
         datasets: [{
-          data: [46800, 12140],
+          data: [0, 0],
           backgroundColor: [emerald, amber],
           borderWidth: 0,
           hoverOffset: 4,
@@ -203,7 +203,7 @@
         labels: ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"],
         datasets: [{
           label: "Spending",
-          data: [62000, 58400, 61200, 59800, 63200, 58940],
+          data: [0, 0, 0, 0, 0, 0],
           backgroundColor: ["#c9f3df", "#c9f3df", "#c9f3df", "#c9f3df", "#c9f3df", emerald],
           borderRadius: 6,
           barPercentage: 0.58,

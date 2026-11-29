@@ -13,6 +13,12 @@
   </div>
 
   <div class="account-grid" style="margin-bottom: 18px;">
+    {% if not sample.accounts %}
+    <div class="empty-state" style="grid-column:1/-1;">
+      <strong>No bank accounts yet</strong>
+      <p class="muted">Add or link an account to see balances and activity here.</p>
+    </div>
+    {% endif %}
     {% for account in sample.accounts %}
     <article class="account-card">
       <div class="account-head">
