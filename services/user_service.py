@@ -18,9 +18,9 @@ def email_exists(email: str) -> bool:
 
 
 def create_user(full_name: str, email: str, password_hash: str) -> int:
-    """Insert a user and return its new id.
+    """Insert a user and its default cash account, returning the new id.
 
-    ``created_at`` is supplied by the existing table's DEFAULT value.
+    ``created_at`` is supplied by the existing tables' DEFAULT values.
     """
     connection = get_connection()
     cursor = None
@@ -31,8 +31,15 @@ def create_user(full_name: str, email: str, password_hash: str) -> int:
             "VALUES (%s, %s, %s)",
             (full_name, email, password_hash),
         )
+        user_id = cursor.lastrowid
+        cursor.execute(
+            "INSERT INTO accounts (user_id, name, account_type, "
+            "opening_balance, current_balance, is_default_cash) "
+            "VALUES (%s, %s, 'cash', 0.00, 0.00, 1)",
+            (user_id, "Cash in hand"),
+        )
         connection.commit()
-        return cursor.lastrowid
+        return user_id
     except Exception:
         connection.rollback()
         raise

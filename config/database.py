@@ -1,6 +1,7 @@
 """Database configuration and connection helpers for Rupeevo."""
 
 import os
+from contextlib import contextmanager
 from pathlib import Path
 
 import mysql.connector
@@ -39,6 +40,27 @@ def get_db_config() -> dict:
 def get_connection():
     """Open a new connection to the rupeevo database."""
     return mysql.connector.connect(**get_db_config())
+
+
+@contextmanager
+def transaction():
+    """Run a block inside one TiDB transaction.
+
+    Every financial change goes through this helper so a movement row and its
+    account balance updates either all commit or all roll back. The connection
+    is always closed, and no error details are logged or returned to callers.
+    """
+    connection = get_connection()
+    try:
+        connection.autocommit = False
+        connection.start_transaction()
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 def is_connected() -> bool:
