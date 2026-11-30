@@ -1,13 +1,29 @@
-// Transactions management — interactive UI prototype using in-memory data.
+// Transactions management.
 (function () {
-  const transactions = Array.isArray(window.RUPEEVO_TRANSACTIONS)
+  const initialTransactions = Array.isArray(window.RUPEEVO_TRANSACTIONS)
     ? window.RUPEEVO_TRANSACTIONS.map((item) => ({ ...item }))
     : [];
+  const storageKey = window.RUPEEVO_TRANSACTIONS_STORAGE_KEY || "rupeevo-transactions";
+  let storageError = null;
+  const transactions = (() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved === null) return initialTransactions;
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) throw new TypeError("Saved transactions must be an array.");
+      return parsed.map((item) => ({ ...item }));
+    } catch (error) {
+      storageError = error;
+      console.error("Could not load saved transactions.", error);
+      return initialTransactions;
+    }
+  })();
   const options = window.RUPEEVO_OPTIONS || {};
 
   const $ = (id) => document.getElementById(id);
   const rowsEl = $("transactionRows");
   if (!rowsEl) return;
+  const storageStatus = $("storageStatus");
 
   const form = $("transactionForm");
   const modal = $("transactionModal");
@@ -17,6 +33,27 @@
   let editingId = null;
   let deletingId = null;
   let lastFocused = null;
+
+  function updateStorageStatus() {
+    if (!storageStatus) return;
+    storageStatus.textContent = storageError
+      ? "Could not load or save transactions in this browser."
+      : "Changes save in this browser";
+  }
+
+  function persistTransactions() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(transactions));
+      storageError = null;
+      updateStorageStatus();
+      return true;
+    } catch (error) {
+      storageError = error;
+      console.error("Could not save transactions.", error);
+      updateStorageStatus();
+      return false;
+    }
+  }
 
   const escapeHtml = (value) =>
     String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -301,6 +338,7 @@
     event.preventDefault();
     if (!validateForm()) return;
 
+    const previousTransactions = transactions.map((item) => ({ ...item }));
     const online = $("txMode").value === "Online";
     const dateIso = $("txDate").value;
     const type = document.querySelector('input[name="type"]:checked').value;
@@ -333,6 +371,12 @@
     } else {
       const nextId = transactions.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
       transactions.push({ id: nextId, ...payload });
+    }
+
+    if (!persistTransactions()) {
+      transactions.splice(0, transactions.length, ...previousTransactions);
+      render();
+      return;
     }
 
     closeModal(modal);
@@ -414,7 +458,10 @@
 
   $("confirmDeleteBtn").addEventListener("click", () => {
     const index = transactions.findIndex((item) => item.id === deletingId);
-    if (index !== -1) transactions.splice(index, 1);
+    if (index !== -1) {
+      const [removed] = transactions.splice(index, 1);
+      if (!persistTransactions()) transactions.splice(index, 0, removed);
+    }
     deletingId = null;
     closeModal(deleteModal);
     render();
@@ -435,5 +482,12 @@
   });
 
   populateSelects();
+  updateStorageStatus();
   render();
+  if (new URLSearchParams(window.location.search).get("add") === "1") {
+    openAdd();
+    const url = new URL(window.location.href);
+    url.searchParams.delete("add");
+    window.history.replaceState({}, "", url.toString());
+  }
 })();

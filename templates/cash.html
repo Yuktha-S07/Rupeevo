@@ -71,6 +71,7 @@
           <tbody id="recentCashRows"></tbody>
         </table>
       </div>
+      <div class="table-footer"><span class="small muted" id="cashStorageStatus" role="status">Cash entries save in this browser</span></div>
     </section>
 
     <section class="card reconciliation-card">
@@ -222,6 +223,7 @@
   </div>
 
   <script>
+    window.RUPEEVO_CASH_STORAGE_KEY = {{ ('rupeevo-cash-' ~ session.get('user_id', 'guest'))|tojson }};
     window.RUPEEVO_CASH = {{ {
       'opening_balance': sample.cash.opening_balance,
       'actual_balance': sample.cash.actual_balance,

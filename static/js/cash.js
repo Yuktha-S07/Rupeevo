@@ -1,17 +1,64 @@
-// Cash management — physical wallet cash, in-memory UI prototype.
+// Cash management — physical wallet cash.
 (function () {
   const cash = window.RUPEEVO_CASH || {};
+  const storageKey = window.RUPEEVO_CASH_STORAGE_KEY || "rupeevo-cash";
+  let storageError = null;
+  let savedState = null;
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved !== null) {
+      const parsed = JSON.parse(saved);
+      if (
+        !parsed ||
+        !Array.isArray(parsed.entries) ||
+        !Number.isFinite(Number(parsed.actual)) ||
+        Number(parsed.actual) < 0
+      ) {
+        throw new TypeError("Saved cash data is invalid.");
+      }
+      savedState = parsed;
+    }
+  } catch (error) {
+    storageError = error;
+    console.error("Could not load saved cash data.", error);
+  }
   const opening = Number(cash.opening_balance) || 0;
-  let actual = Number(cash.actual_balance) || 0;
-  const entries = (cash.transactions || []).map((item) => ({ ...item }));
+  let actual = savedState ? Number(savedState.actual) : Number(cash.actual_balance) || 0;
+  const entries = (savedState ? savedState.entries : cash.transactions || [])
+    .map((item) => ({ ...item }));
 
   const $ = (id) => document.getElementById(id);
   if (!$("recentCashRows")) return;
+  const storageStatus = $("cashStorageStatus");
 
   const entryModal = $("cashEntryModal");
   const actualModal = $("actualModal");
   const historyModal = $("historyModal");
   let lastFocused = null;
+
+  function updateStorageStatus() {
+    if (!storageStatus) return;
+    storageStatus.textContent = storageError
+      ? "Could not load or save cash data in this browser."
+      : "Cash entries save in this browser";
+  }
+
+  function persistCash(nextEntries, nextActual) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({
+        entries: nextEntries,
+        actual: nextActual,
+      }));
+      storageError = null;
+      updateStorageStatus();
+      return true;
+    } catch (error) {
+      storageError = error;
+      console.error("Could not save cash data.", error);
+      updateStorageStatus();
+      return false;
+    }
+  }
 
   const escapeHtml = (value) =>
     String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -198,7 +245,7 @@
     if (!valid) return;
 
     const type = document.querySelector('input[name="cashType"]:checked').value;
-    entries.push({
+    const entry = {
       id: entries.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1,
       date_iso: date,
       date: formatDate(date),
@@ -207,7 +254,9 @@
       type,
       amount,
       notes: "",
-    });
+    };
+    if (!persistCash([...entries, entry], actual)) return;
+    entries.push(entry);
 
     closeModal(entryModal);
     render();
@@ -221,6 +270,7 @@
       $("actualAmount").setAttribute("aria-invalid", "true");
       return;
     }
+    if (!persistCash(entries, value)) return;
     actual = value;
     closeModal(actualModal);
     render();
@@ -259,5 +309,6 @@
     });
   });
 
+  updateStorageStatus();
   render();
 })();

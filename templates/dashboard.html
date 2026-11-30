@@ -9,7 +9,7 @@
       <p>A clear snapshot of your finances.</p>
     </div>
     <div class="page-actions">
-      <a class="btn btn-sm" href="{{ url_for('main.transactions') }}">{{ icon('plus', 15) }} Add transaction</a>
+      <a class="btn btn-sm" href="{{ url_for('main.transactions', add='1') }}">{{ icon('plus', 15) }} Add transaction</a>
     </div>
   </div>
 
@@ -71,7 +71,7 @@
         <span class="empty-state-icon">{{ icon('swap', 22) }}</span>
         <h3>No transactions yet</h3>
         <p>Add your first transaction to start seeing your financial activity here.</p>
-        <a class="btn btn-sm" href="{{ url_for('main.transactions') }}">{{ icon('plus', 15) }} Add transaction</a>
+        <a class="btn btn-sm" href="{{ url_for('main.transactions', add='1') }}">{{ icon('plus', 15) }} Add transaction</a>
       </div>
     {% endif %}
   </section>

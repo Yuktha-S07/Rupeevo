@@ -89,7 +89,7 @@
 
     <div class="table-footer">
       <span id="resultCount">Showing 0 transactions</span>
-      <span class="small muted">Changes are UI-only and reset on reload</span>
+      <span class="small muted" id="storageStatus" role="status">Changes save in this browser</span>
     </div>
   </section>
 
@@ -200,6 +200,7 @@
 
   <script>
     window.RUPEEVO_TRANSACTIONS = {{ sample.transactions|tojson }};
+    window.RUPEEVO_TRANSACTIONS_STORAGE_KEY = {{ ('rupeevo-transactions-' ~ session.get('user_id', 'guest'))|tojson }};
     window.RUPEEVO_OPTIONS = {{ {
       'categories': sample.transaction_categories,
       'methods': sample.transaction_methods,
