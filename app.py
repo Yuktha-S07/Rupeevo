@@ -7,6 +7,7 @@ from flask import Flask
 from flask_wtf.csrf import CSRFProtect
 
 from routes.auth import auth_bp
+from routes.api import api_bp
 from routes.main import main_bp
 
 load_dotenv()
@@ -21,6 +22,7 @@ def create_app() -> Flask:
     csrf.init_app(app)
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(api_bp)
     return app
 
 

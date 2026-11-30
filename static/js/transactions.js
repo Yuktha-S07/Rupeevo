@@ -1,58 +1,29 @@
-// Transactions management.
+// Transactions management backed by the authenticated TiDB API.
 (function () {
-  const initialTransactions = Array.isArray(window.RUPEEVO_TRANSACTIONS)
-    ? window.RUPEEVO_TRANSACTIONS.map((item) => ({ ...item }))
-    : [];
-  const storageKey = window.RUPEEVO_TRANSACTIONS_STORAGE_KEY || "rupeevo-transactions";
-  let storageError = null;
-  const transactions = (() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved === null) return initialTransactions;
-      const parsed = JSON.parse(saved);
-      if (!Array.isArray(parsed)) throw new TypeError("Saved transactions must be an array.");
-      return parsed.map((item) => ({ ...item }));
-    } catch (error) {
-      storageError = error;
-      console.error("Could not load saved transactions.", error);
-      return initialTransactions;
-    }
-  })();
-  const options = window.RUPEEVO_OPTIONS || {};
-
   const $ = (id) => document.getElementById(id);
   const rowsEl = $("transactionRows");
   if (!rowsEl) return;
-  const storageStatus = $("storageStatus");
 
+  const storageStatus = $("storageStatus");
   const form = $("transactionForm");
   const modal = $("transactionModal");
   const viewModal = $("viewModal");
   const deleteModal = $("deleteModal");
+  const PAGE_SIZE = 500;
+
+  let transactions = [];
+  let accounts = [];
+  let accountById = new Map();
+  let options = {};
   let activeTab = "all";
   let editingId = null;
   let deletingId = null;
   let lastFocused = null;
+  let searchTimer = null;
+  let requestVersion = 0;
 
-  function updateStorageStatus() {
-    if (!storageStatus) return;
-    storageStatus.textContent = storageError
-      ? "Could not load or save transactions in this browser."
-      : "Changes save in this browser";
-  }
-
-  function persistTransactions() {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(transactions));
-      storageError = null;
-      updateStorageStatus();
-      return true;
-    } catch (error) {
-      storageError = error;
-      console.error("Could not save transactions.", error);
-      updateStorageStatus();
-      return false;
-    }
+  function setStatus(message) {
+    if (storageStatus) storageStatus.textContent = message;
   }
 
   const escapeHtml = (value) =>
@@ -60,49 +31,103 @@
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
     }[char]));
 
+  function moneyToCents(value) {
+    const match = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(String(value ?? "0").trim());
+    if (!match) return 0n;
+    const cents = BigInt(match[2]) * 100n + BigInt((match[3] || "").padEnd(2, "0"));
+    return match[1] ? -cents : cents;
+  }
+
+  function formatCentsINR(cents) {
+    const negative = cents < 0n;
+    const absolute = negative ? -cents : cents;
+    const whole = (absolute / 100n).toString();
+    const grouped = whole.length <= 3
+      ? whole
+      : `${whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${whole.slice(-3)}`;
+    return `${negative ? "-" : ""}₹${grouped}.${(absolute % 100n).toString().padStart(2, "0")}`;
+  }
+
   function formatINR(value) {
-    const number = Number(value) || 0;
-    const sign = number < 0 ? "-" : "";
-    const [whole, fraction] = Math.abs(number).toFixed(2).split(".");
-    let grouped = whole;
-    if (whole.length > 3) {
-      const lastThree = whole.slice(-3);
-      let rest = whole.slice(0, -3);
-      const parts = [];
-      while (rest.length) {
-        parts.unshift(rest.slice(-2));
-        rest = rest.slice(0, -2);
-      }
-      grouped = parts.join(",") + "," + lastThree;
-    }
-    return `${sign}₹${grouped}.${fraction}`;
+    return formatCentsINR(moneyToCents(value));
   }
 
   function formatDate(iso) {
     if (!iso) return "—";
-    const date = new Date(iso + "T00:00:00");
+    const date = new Date(`${iso}T00:00:00`);
     if (Number.isNaN(date.getTime())) return escapeHtml(iso);
-    return date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    return date.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
   }
 
-  function uniqueValues(key) {
-    const values = transactions.map((item) => item[key]).filter(Boolean);
-    return Array.from(new Set(values));
+  function accountLabel(account) {
+    if (!account) return "—";
+    return account.masked_number
+      ? `${account.name} ${account.masked_number}`
+      : account.name;
+  }
+
+  function mapMovement(movement) {
+    const accountId = String(movement.account_id);
+    const account = accountById.get(accountId);
+    return {
+      id: String(movement.id),
+      movement_type: movement.movement_type,
+      direction: movement.direction,
+      type: movement.movement_type,
+      name: movement.title,
+      title: movement.title,
+      description: movement.description || movement.title,
+      amount: String(movement.amount),
+      category: movement.category || "",
+      date_iso: movement.movement_date,
+      method: movement.payment_method || "",
+      mode: account && account.account_type === "cash" ? "Cash" : "Online",
+      account_id: accountId,
+      to_account_id: movement.to_account_id === null
+        ? null
+        : String(movement.to_account_id),
+      account: accountLabel(account),
+      notes: movement.notes || "",
+      status: movement.status,
+      idempotency_key: movement.idempotency_key,
+    };
   }
 
   function fillSelect(select, values, placeholder, preserveEmpty = true) {
     if (!select) return;
     const current = select.value;
+    const optionsHtml = values.map((item) => {
+      const value = typeof item === "object" ? item.value : item;
+      const label = typeof item === "object" ? item.label : item;
+      return `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`;
+    }).join("");
     select.innerHTML =
       (preserveEmpty ? `<option value="">${escapeHtml(placeholder)}</option>` : "") +
-      values.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
-    if (current && values.includes(current)) select.value = current;
+      optionsHtml;
+    if (current && values.some((item) =>
+      String(typeof item === "object" ? item.value : item) === current
+    )) {
+      select.value = current;
+    }
   }
 
-  function populateSelects() {
-    const categories = Array.from(new Set([...(options.categories || []), ...uniqueValues("category")]));
-    const methods = Array.from(new Set([...(options.methods || []), ...uniqueValues("method")]));
-    const accounts = Array.from(new Set([...(options.accounts || []), ...uniqueValues("account")]));
+  function populateSelects(bootstrapMovements) {
+    const categories = Array.from(new Set([
+      ...(options.categories || []),
+      ...bootstrapMovements.map((item) => item.category).filter(Boolean),
+    ]));
+    const methods = Array.from(new Set([
+      ...(options.payment_methods || []),
+      ...bootstrapMovements.map((item) => item.payment_method).filter(Boolean),
+    ]));
+    const accountOptions = accounts.map((account) => ({
+      value: String(account.id),
+      label: accountLabel(account),
+    }));
 
     fillSelect($("filterCategory"), categories, "All categories");
     $("filterCategory").insertAdjacentHTML(
@@ -110,60 +135,120 @@
       '<option value="__uncategorized__">Uncategorized</option>'
     );
     fillSelect($("filterMethod"), methods, "All methods");
-    fillSelect($("filterAccount"), accounts, "All accounts");
-
+    fillSelect($("filterAccount"), accountOptions, "All accounts");
     fillSelect($("txCategory"), categories, "Uncategorized");
-    fillSelect($("txOnlineMethod"), ["UPI", "Card", "Net Banking", "AutoPay", "NEFT"], "Select method", false);
-    fillSelect($("txAccount"), accounts.filter((item) => item !== "Cash in hand"), "Select account", false);
+    fillSelect($("txOnlineMethod"), methods, "Select method", false);
+    fillSelect($("txAccount"), accountOptions, "Select account", false);
+
+    const cashAccount = accounts.find((account) =>
+      account.is_default_cash === 1 || account.account_type === "cash"
+    );
+    if (cashAccount) $("txAccount").value = String(cashAccount.id);
+  }
+
+  function getFilterState() {
+    const selectedType = $("filterType").value;
+    const tabType = activeTab === "all" ? "" : activeTab;
+    if (selectedType && tabType && selectedType !== tabType) {
+      return { impossible: true };
+    }
+
+    return {
+      impossible: false,
+      search: $("searchInput").value.trim(),
+      date_from: $("filterFrom").value,
+      date_to: $("filterTo").value,
+      type: selectedType || tabType,
+      category: $("filterCategory").value,
+      payment_method: $("filterMethod").value,
+      account_id: $("filterAccount").value,
+    };
   }
 
   function getFiltered() {
-    const query = ($("searchInput").value || "").trim().toLowerCase();
-    const from = $("filterFrom").value;
-    const to = $("filterTo").value;
-    const type = $("filterType").value;
     const category = $("filterCategory").value;
-    const method = $("filterMethod").value;
-    const account = $("filterAccount").value;
+    if (category !== "__uncategorized__") return transactions;
+    return transactions.filter((transaction) => !transaction.category);
+  }
 
-    return transactions.filter((tx) => {
-      if (activeTab !== "all" && tx.type !== activeTab) return false;
-      if (type && tx.type !== type) return false;
-      if (category === "__uncategorized__" && tx.category) return false;
-      if (category && category !== "__uncategorized__" && tx.category !== category) return false;
-      if (method && tx.method !== method) return false;
-      if (account && tx.account !== account) return false;
-
-      const date = tx.date_iso || "";
-      if (from && date && date < from) return false;
-      if (to && date && date > to) return false;
-
-      if (query) {
-        const haystack = [tx.name, tx.description, tx.notes, tx.category, tx.method, tx.account]
-          .join(" ").toLowerCase();
-        if (!haystack.includes(query)) return false;
-      }
-      return true;
+  function setActiveTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll(".tab").forEach((item) => {
+      const active = item.dataset.tab === tab;
+      item.classList.toggle("active", active);
+      item.setAttribute("aria-selected", String(active));
     });
   }
 
+  async function loadTransactions() {
+    const version = ++requestVersion;
+    const filters = getFilterState();
+    if (filters.impossible) {
+      transactions = [];
+      render();
+      return;
+    }
+
+    const params = new URLSearchParams({ status: "active" });
+    for (const [key, value] of Object.entries(filters)) {
+      if (key !== "impossible" && key !== "category" && value) {
+        params.set(key, value);
+      }
+    }
+    if (filters.category && filters.category !== "__uncategorized__") {
+      params.set("category", filters.category);
+    }
+
+    try {
+      const loaded = [];
+      let offset = 0;
+      while (true) {
+        const pageParams = new URLSearchParams(params);
+        pageParams.set("limit", String(PAGE_SIZE));
+        pageParams.set("offset", String(offset));
+        const result = await window.RupeevoApi.get(
+          `/api/transactions?${pageParams.toString()}`
+        );
+        const page = Array.isArray(result.transactions) ? result.transactions : [];
+        loaded.push(...page);
+        offset += page.length;
+        if (page.length < PAGE_SIZE) break;
+      }
+      if (version !== requestVersion) return;
+      transactions = loaded.map(mapMovement);
+      render();
+      setStatus("Live data from TiDB");
+    } catch (_error) {
+      if (version === requestVersion) {
+        setStatus("Could not load transactions. Please try again.");
+      }
+    }
+  }
+
   function renderSummary() {
-    let income = 0;
-    let expenses = 0;
+    let income = 0n;
+    let expenses = 0n;
     let uncategorized = 0;
-    transactions.forEach((tx) => {
-      if (tx.type === "income") income += Number(tx.amount) || 0;
-      else expenses += Number(tx.amount) || 0;
-      if (!tx.category) uncategorized += 1;
+    transactions.forEach((transaction) => {
+      if (transaction.movement_type === "income") {
+        income += moneyToCents(transaction.amount);
+      } else if (transaction.movement_type === "expense") {
+        expenses += moneyToCents(transaction.amount);
+      }
+      if (!transaction.category) uncategorized += 1;
     });
 
-    $("sumIncome").textContent = formatINR(income);
-    $("sumExpense").textContent = formatINR(expenses);
-    $("sumNet").textContent = formatINR(income - expenses);
-    $("sumCount").textContent = transactions.length;
-    $("tabAllCount").textContent = transactions.length;
-    $("tabIncomeCount").textContent = transactions.filter((tx) => tx.type === "income").length;
-    $("tabExpenseCount").textContent = transactions.filter((tx) => tx.type === "expense").length;
+    $("sumIncome").textContent = formatCentsINR(income);
+    $("sumExpense").textContent = formatCentsINR(expenses);
+    $("sumNet").textContent = formatCentsINR(income - expenses);
+    $("sumCount").textContent = String(transactions.length);
+    $("tabAllCount").textContent = String(transactions.length);
+    $("tabIncomeCount").textContent = String(
+      transactions.filter((item) => item.movement_type === "income").length
+    );
+    $("tabExpenseCount").textContent = String(
+      transactions.filter((item) => item.movement_type === "expense").length
+    );
 
     $("uncategorizedNote").textContent = uncategorized
       ? `${uncategorized} need a category`
@@ -175,28 +260,43 @@
         : `${uncategorized} transactions are uncategorized.`;
   }
 
-  function rowHtml(tx) {
-    const missing = !tx.category;
-    const income = tx.type === "income";
+  function typeLabel(transaction) {
+    return {
+      income: "Income",
+      expense: "Expense",
+      transfer: "Transfer",
+      adjustment: "Adjustment",
+    }[transaction.movement_type] || "Transaction";
+  }
+
+  function amountSign(transaction) {
+    if (transaction.movement_type === "transfer") return "↔";
+    return transaction.direction === "in" ? "+" : "−";
+  }
+
+  function rowHtml(transaction) {
+    const missing = !transaction.category;
+    const income = transaction.movement_type === "income";
+    const editable = ["income", "expense"].includes(transaction.movement_type);
     return `
       <tr class="${missing ? "row-uncategorized" : ""}">
         <td>
           <div class="tx-name">
-            <span class="tx-icon ${income ? "" : "blue"}">${escapeHtml((tx.name || "?").slice(0, 1))}</span>
-            <span><strong>${escapeHtml(tx.name)}</strong><small>${escapeHtml(tx.description || "—")}</small></span>
+            <span class="tx-icon ${income ? "" : "blue"}">${escapeHtml((transaction.name || "?").slice(0, 1))}</span>
+            <span><strong>${escapeHtml(transaction.name)}</strong><small>${escapeHtml(transaction.description || "—")}</small></span>
           </div>
         </td>
-        <td class="align-right amount ${income ? "amount-income" : ""}">${income ? "+" : "−"} ${formatINR(tx.amount)}</td>
-        <td>${missing ? '<span class="badge badge-warning category-missing">Uncategorized</span>' : escapeHtml(tx.category)}</td>
-        <td class="muted">${formatDate(tx.date_iso || tx.date)}</td>
-        <td class="muted">${escapeHtml(tx.method || "—")}</td>
-        <td class="muted">${escapeHtml(tx.account || "—")}</td>
-        <td>${income ? '<span class="badge badge-emerald">Income</span>' : '<span class="badge">Expense</span>'}</td>
+        <td class="align-right amount ${income ? "amount-income" : ""}">${amountSign(transaction)} ${formatINR(transaction.amount)}</td>
+        <td>${missing ? '<span class="badge badge-warning category-missing">Uncategorized</span>' : escapeHtml(transaction.category)}</td>
+        <td class="muted">${formatDate(transaction.date_iso)}</td>
+        <td class="muted">${escapeHtml(transaction.method || "—")}</td>
+        <td class="muted">${escapeHtml(transaction.account || "—")}</td>
+        <td><span class="badge ${income ? "badge-emerald" : ""}">${typeLabel(transaction)}</span></td>
         <td>
           <div class="action-group">
-            <button class="action-btn" type="button" data-action="view" data-id="${tx.id}">View</button>
-            <button class="action-btn" type="button" data-action="edit" data-id="${tx.id}">Edit</button>
-            <button class="action-btn danger" type="button" data-action="delete" data-id="${tx.id}">Delete</button>
+            <button class="action-btn" type="button" data-action="view" data-id="${escapeHtml(transaction.id)}">View</button>
+            <button class="action-btn" type="button" data-action="edit" data-id="${escapeHtml(transaction.id)}" ${editable ? "" : "disabled"}>Edit</button>
+            <button class="action-btn danger" type="button" data-action="delete" data-id="${escapeHtml(transaction.id)}">Delete</button>
           </div>
         </td>
       </tr>`;
@@ -207,7 +307,7 @@
     rowsEl.innerHTML = filtered.length
       ? filtered.map(rowHtml).join("")
       : '<tr class="empty-row"><td colspan="8">No transactions match your filters.</td></tr>';
-    $("resultCount").textContent = `Showing ${filtered.length} of ${transactions.length} transactions`;
+    $("resultCount").textContent = `Showing ${filtered.length} transactions`;
   }
 
   function render() {
@@ -230,9 +330,11 @@
   }
 
   function clearErrors() {
-    document.querySelectorAll("#transactionModal .error").forEach((el) => { el.textContent = ""; });
-    document.querySelectorAll("#transactionModal [aria-invalid]").forEach((el) => {
-      el.setAttribute("aria-invalid", "false");
+    document.querySelectorAll("#transactionModal .error").forEach((element) => {
+      element.textContent = "";
+    });
+    document.querySelectorAll("#transactionModal [aria-invalid]").forEach((element) => {
+      element.setAttribute("aria-invalid", "false");
     });
   }
 
@@ -243,10 +345,30 @@
     if (input) input.setAttribute("aria-invalid", "true");
   }
 
+  function defaultCashAccountId() {
+    const account = accounts.find((item) =>
+      item.is_default_cash === 1 || item.account_type === "cash"
+    );
+    return account ? String(account.id) : "";
+  }
+
+  function firstOnlineAccountId() {
+    const account = accounts.find((item) => item.account_type !== "cash");
+    return account ? String(account.id) : "";
+  }
+
   function toggleOnlineFields() {
     const online = $("txMode").value === "Online";
     $("txOnlineMethodField").hidden = !online;
     $("txAccountField").hidden = !online;
+    if (!online) {
+      $("txAccount").value = defaultCashAccountId();
+    } else if (
+      !$("txAccount").value ||
+      accountById.get($("txAccount").value)?.account_type === "cash"
+    ) {
+      $("txAccount").value = firstOnlineAccountId();
+    }
   }
 
   function openAdd() {
@@ -265,45 +387,53 @@
     $("txAmount").focus();
   }
 
-  function openEdit(tx) {
-    editingId = tx.id;
+  function openEdit(transaction) {
+    if (!["income", "expense"].includes(transaction.movement_type)) return;
+    editingId = String(transaction.id);
     form.reset();
     clearErrors();
-    $("editId").value = tx.id;
+    $("editId").value = transaction.id;
     $("transactionModalTitle").textContent = "Edit transaction";
     $("saveTransactionBtn").textContent = "Save changes";
-    document.querySelector(`input[name="type"][value="${tx.type}"]`).checked = true;
-    $("txAmount").value = tx.amount;
-    $("txDescription").value = tx.name;
-    $("txCategory").value = tx.category || "";
-    $("txDate").value = tx.date_iso || "";
-    $("txMode").value = tx.mode || (tx.method === "Cash" ? "Cash" : "Online");
-    if ($("txMode").value === "Online") {
-      const methodOption = Array.from($("txOnlineMethod").options).find((o) => o.value === tx.method);
-      $("txOnlineMethod").value = methodOption ? tx.method : "UPI";
-      $("txAccount").value = tx.account || $("txAccount").options[0].value;
+    document.querySelector(
+      `input[name="type"][value="${transaction.movement_type}"]`
+    ).checked = true;
+    $("txAmount").value = transaction.amount;
+    $("txDescription").value = transaction.title;
+    $("txCategory").value = transaction.category || "";
+    $("txDate").value = transaction.date_iso || "";
+    $("txAccount").value = transaction.account_id;
+    $("txMode").value = transaction.mode;
+    if (Array.from($("txOnlineMethod").options).some(
+      (option) => option.value === transaction.method
+    )) {
+      $("txOnlineMethod").value = transaction.method;
     }
-    $("txNotes").value = tx.notes || "";
+    $("txNotes").value = transaction.notes || "";
     toggleOnlineFields();
     openModal(modal);
   }
 
-  function openView(tx) {
-    const income = tx.type === "income";
-    $("viewAmount").textContent = `${income ? "+" : "−"} ${formatINR(tx.amount)}`;
+  function openView(transaction) {
+    const income = transaction.movement_type === "income";
+    $("viewAmount").textContent =
+      `${amountSign(transaction)} ${formatINR(transaction.amount)}`;
     $("viewAmount").className = `detail-amount ${income ? "text-emerald" : ""}`;
-    $("viewTypeBadge").innerHTML = income
-      ? '<span class="badge badge-emerald">Income</span>'
-      : '<span class="badge">Expense</span>';
+    $("viewTypeBadge").innerHTML =
+      `<span class="badge ${income ? "badge-emerald" : ""}">${typeLabel(transaction)}</span>`;
     const details = [
-      ["Description", tx.description || "—"],
-      ["Category", tx.category || "Uncategorized"],
-      ["Date", formatDate(tx.date_iso || tx.date)],
-      ["Payment method", tx.method || "—"],
-      ["Payment mode", tx.mode || "—"],
-      ["Account", tx.account || "—"],
-      ["Notes", tx.notes || "—"],
+      ["Description", transaction.description || "—"],
+      ["Category", transaction.category || "Uncategorized"],
+      ["Date", formatDate(transaction.date_iso)],
+      ["Payment method", transaction.method || "—"],
+      ["Payment mode", transaction.mode || "—"],
+      ["Account", transaction.account || "—"],
+      ["Notes", transaction.notes || "—"],
     ];
+    if (transaction.to_account_id) {
+      const destination = accountById.get(transaction.to_account_id);
+      details.push(["To account", accountLabel(destination)]);
+    }
     $("viewDetails").innerHTML = details.map(([label, value]) => `
       <div class="detail-row"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>
     `).join("");
@@ -313,9 +443,8 @@
   function validateForm() {
     clearErrors();
     let valid = true;
-
-    const amount = Number($("txAmount").value);
-    if (!amount || amount <= 0) {
+    const amount = $("txAmount").value.trim();
+    if (moneyToCents(amount) <= 0n) {
       setError("txAmount", "txAmountError", "Enter an amount greater than zero.");
       valid = false;
     }
@@ -327,75 +456,84 @@
       setError("txDate", "txDateError", "Choose a date.");
       valid = false;
     }
-    if ($("txMode").value === "Online" && !$("txAccount").value) {
-      setError("txAccount", "txAccountError", "Select a bank account.");
+    if (!$("txAccount").value) {
+      setError("txAccount", "txAccountError", "Select an account.");
+      valid = false;
+    }
+    if ($("txMode").value === "Online" && !$("txOnlineMethod").value) {
+      setError("txMode", "txAccountError", "Select a payment method.");
       valid = false;
     }
     return valid;
   }
 
-  function saveTransaction(event) {
+  async function saveTransaction(event) {
     event.preventDefault();
     if (!validateForm()) return;
 
-    const previousTransactions = transactions.map((item) => ({ ...item }));
-    const online = $("txMode").value === "Online";
-    const dateIso = $("txDate").value;
     const type = document.querySelector('input[name="type"]:checked').value;
-    const name = $("txDescription").value.trim();
-    const category = $("txCategory").value;
-    const method = online ? $("txOnlineMethod").value : "Cash";
-    const account = online ? $("txAccount").value : "Cash in hand";
-    const amount = Number($("txAmount").value);
-
+    const title = $("txDescription").value.trim();
+    const online = $("txMode").value === "Online";
     const payload = {
-      name,
-      description: name,
-      amount,
-      type,
-      category,
-      date_iso: dateIso,
-      date: formatDate(dateIso),
-      method,
-      mode: $("txMode").value,
-      account,
-      notes: $("txNotes").value.trim(),
-      icon: type === "income" ? "trend" : "wallet",
-      uncategorized: !category,
-      status: "Completed",
+      movement_type: type,
+      direction: type === "income" ? "in" : "out",
+      account_id: $("txAccount").value,
+      amount: $("txAmount").value.trim(),
+      title,
+      description: title,
+      category: $("txCategory").value || null,
+      movement_date: $("txDate").value,
+      payment_method: online ? $("txOnlineMethod").value : "Cash",
+      notes: $("txNotes").value.trim() || null,
     };
 
-    if (editingId !== null) {
-      const index = transactions.findIndex((item) => item.id === editingId);
-      if (index !== -1) transactions[index] = { ...transactions[index], ...payload };
-    } else {
-      const nextId = transactions.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
-      transactions.push({ id: nextId, ...payload });
+    try {
+      if (editingId !== null) {
+        const result = await window.RupeevoApi.put(
+          `/api/transactions/${encodeURIComponent(editingId)}`,
+          payload
+        );
+        const replacement = mapMovement(result.transaction);
+        const index = transactions.findIndex(
+          (item) => String(item.id) === String(editingId)
+        );
+        if (index !== -1) transactions[index] = replacement;
+      } else {
+        const result = await window.RupeevoApi.post("/api/transactions", payload);
+        transactions.unshift(mapMovement(result.transaction));
+      }
+      closeModal(modal);
+      await loadTransactions();
+    } catch (_error) {
+      setStatus("Could not save the transaction. Please try again.");
     }
-
-    if (!persistTransactions()) {
-      transactions.splice(0, transactions.length, ...previousTransactions);
-      render();
-      return;
-    }
-
-    closeModal(modal);
-    render();
   }
 
   function exportCsv() {
     const visible = getFiltered();
-    const headers = ["Name", "Description", "Amount", "Type", "Category", "Date", "Payment method", "Account", "Notes"];
+    const headers = [
+      "Name", "Description", "Amount", "Type", "Category", "Date",
+      "Payment method", "Account", "Notes",
+    ];
     const quote = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
     const lines = [headers.map(quote).join(",")];
-    visible.forEach((tx) => {
+    visible.forEach((transaction) => {
       lines.push([
-        tx.name, tx.description, tx.amount, tx.type, tx.category || "Uncategorized",
-        tx.date_iso || tx.date, tx.method, tx.account, tx.notes,
+        transaction.name,
+        transaction.description,
+        transaction.amount,
+        transaction.movement_type,
+        transaction.category || "Uncategorized",
+        transaction.date_iso,
+        transaction.method,
+        transaction.account,
+        transaction.notes,
       ].map(quote).join(","));
     });
 
-    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -406,65 +544,84 @@
     URL.revokeObjectURL(url);
   }
 
-  // ---------- Events ----------
+  async function initialize() {
+    try {
+      const data = await window.RupeevoApi.get("/api/bootstrap");
+      accounts = Array.isArray(data.accounts) ? data.accounts : [];
+      accountById = new Map(accounts.map((account) => [String(account.id), account]));
+      options = data.options || {};
+      populateSelects(Array.isArray(data.movements) ? data.movements : []);
+      await loadTransactions();
+    } catch (_error) {
+      setStatus("Could not load transactions. Please try again.");
+      render();
+    }
+  }
 
   $("addTransactionBtn").addEventListener("click", openAdd);
   form.addEventListener("submit", saveTransaction);
   $("txMode").addEventListener("change", toggleOnlineFields);
   $("exportBtn").addEventListener("click", exportCsv);
 
-  ["searchInput", "filterFrom", "filterTo", "filterType", "filterCategory", "filterMethod", "filterAccount"]
-    .forEach((id) => $(id).addEventListener("input", renderTable));
+  $("searchInput").addEventListener("input", () => {
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(loadTransactions, 250);
+  });
+  ["filterFrom", "filterTo", "filterType", "filterCategory", "filterMethod", "filterAccount"]
+    .forEach((id) => $(id).addEventListener("change", loadTransactions));
 
   $("clearFilters").addEventListener("click", () => {
     ["searchInput", "filterFrom", "filterTo", "filterType", "filterCategory", "filterMethod", "filterAccount"]
       .forEach((id) => { $(id).value = ""; });
-    renderTable();
+    loadTransactions();
   });
 
   document.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach((item) => {
-        item.classList.remove("active");
-        item.setAttribute("aria-selected", "false");
-      });
-      tab.classList.add("active");
-      tab.setAttribute("aria-selected", "true");
-      activeTab = tab.dataset.tab;
-      renderTable();
+      setActiveTab(tab.dataset.tab);
+      loadTransactions();
     });
   });
 
   $("showUncategorized").addEventListener("click", () => {
     $("filterCategory").value = "__uncategorized__";
-    renderTable();
+    loadTransactions();
     rowsEl.closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
   rowsEl.addEventListener("click", (event) => {
     const button = event.target.closest("[data-action]");
     if (!button) return;
-    const tx = transactions.find((item) => item.id === Number(button.dataset.id));
-    if (!tx) return;
+    const transaction = transactions.find(
+      (item) => String(item.id) === String(button.dataset.id)
+    );
+    if (!transaction) return;
 
-    if (button.dataset.action === "view") openView(tx);
-    if (button.dataset.action === "edit") openEdit(tx);
+    if (button.dataset.action === "view") openView(transaction);
+    if (button.dataset.action === "edit") openEdit(transaction);
     if (button.dataset.action === "delete") {
-      deletingId = tx.id;
-      $("deleteModalText").textContent = `“${tx.name}” will be removed from your transactions.`;
+      deletingId = String(transaction.id);
+      $("deleteModalText").textContent =
+        `“${transaction.name}” will be removed from your transactions.`;
       openModal(deleteModal);
     }
   });
 
-  $("confirmDeleteBtn").addEventListener("click", () => {
-    const index = transactions.findIndex((item) => item.id === deletingId);
-    if (index !== -1) {
-      const [removed] = transactions.splice(index, 1);
-      if (!persistTransactions()) transactions.splice(index, 0, removed);
+  $("confirmDeleteBtn").addEventListener("click", async () => {
+    if (deletingId === null) return;
+    try {
+      await window.RupeevoApi.del(
+        `/api/transactions/${encodeURIComponent(deletingId)}`
+      );
+      transactions = transactions.filter(
+        (item) => String(item.id) !== String(deletingId)
+      );
+      deletingId = null;
+      closeModal(deleteModal);
+      await loadTransactions();
+    } catch (_error) {
+      setStatus("Could not delete the transaction. Please try again.");
     }
-    deletingId = null;
-    closeModal(deleteModal);
-    render();
   });
 
   document.addEventListener("click", (event) => {
@@ -481,8 +638,7 @@
     });
   });
 
-  populateSelects();
-  updateStorageStatus();
+  setStatus("Loading live data from TiDB…");
   render();
   if (new URLSearchParams(window.location.search).get("add") === "1") {
     openAdd();
@@ -490,4 +646,5 @@
     url.searchParams.delete("add");
     window.history.replaceState({}, "", url.toString());
   }
+  initialize();
 })();

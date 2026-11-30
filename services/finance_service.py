@@ -315,6 +315,58 @@ def get_default_cash_account(user_id) -> dict | None:
         connection.close()
 
 
+def create_account(
+    user_id,
+    *,
+    name,
+    account_type,
+    institution=None,
+    masked_number=None,
+    opening_balance="0.00",
+) -> int:
+    """Create a bank or wallet account with its opening balance."""
+    user_id = _user_id(user_id)
+    name = _text(name, "Name", 100, required=True)
+    account_type = str(account_type or "").strip().lower()
+    if account_type not in {"bank", "wallet"}:
+        raise ValueError("Only bank and wallet accounts can be created.")
+    institution = _text(institution, "Institution", 100)
+    masked_number = _text(masked_number, "Masked number", 20)
+    if isinstance(opening_balance, bool) or opening_balance is None:
+        raise ValueError("Enter a valid opening balance.")
+    try:
+        balance = Decimal(str(opening_balance)).quantize(
+            TWOPLACES, rounding=ROUND_HALF_UP
+        )
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ValueError("Enter a valid opening balance.") from exc
+    if not balance.is_finite() or abs(balance) >= Decimal("10000000000000"):
+        raise ValueError("Enter a valid opening balance.")
+
+    with transaction() as connection:
+        cursor = connection.cursor()
+        cursor.execute(
+            """
+            INSERT INTO accounts (
+                user_id, name, account_type, institution, masked_number,
+                opening_balance, current_balance, is_default_cash
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, 0)
+            """,
+            (
+                user_id,
+                name,
+                account_type,
+                institution,
+                masked_number,
+                balance,
+                balance,
+            ),
+        )
+        account_id = cursor.lastrowid
+        cursor.close()
+        return account_id
+
+
 def get_movement(user_id, movement_id, *, status=None) -> dict | None:
     """Return one movement owned by the user, or None."""
     user_id = _user_id(user_id)
@@ -652,3 +704,45 @@ def list_cash_counts(user_id, *, limit=None) -> list[dict]:
         return rows
     finally:
         connection.close()
+
+
+def get_cash_summary(user_id) -> dict | None:
+    """Return the user's default-cash balance, movement totals and latest count."""
+    user_id = _user_id(user_id)
+    account = get_default_cash_account(user_id)
+    if account is None:
+        return None
+
+    account_id = account["id"]
+    movements = list_movements(user_id, status="active", account_id=account_id)
+    received = ZERO
+    spent = ZERO
+    for movement in movements:
+        movement_type = movement["movement_type"]
+        if movement_type == "transfer":
+            if movement["to_account_id"] == account_id:
+                received += movement["amount"]
+            elif movement["account_id"] == account_id:
+                spent += movement["amount"]
+        elif movement_type == "income" and movement["account_id"] == account_id:
+            received += movement["amount"]
+        elif movement_type == "expense" and movement["account_id"] == account_id:
+            spent += movement["amount"]
+        elif movement_type == "adjustment":
+            if movement["direction"] == "in":
+                received += movement["amount"]
+            else:
+                spent += movement["amount"]
+
+    counts = list_cash_counts(user_id, limit=1)
+    latest_count = counts[0] if counts else None
+    return {
+        "cash_account_id": account_id,
+        "expected_balance": account["current_balance"],
+        "total_received": received,
+        "total_spent": spent,
+        "movement_count": len(movements),
+        "last_counted_at": latest_count["counted_at"] if latest_count else None,
+        "last_counted_amount": latest_count["counted_amount"] if latest_count else None,
+        "last_difference": latest_count["difference"] if latest_count else None,
+    }

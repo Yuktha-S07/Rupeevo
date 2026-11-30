@@ -198,17 +198,9 @@
     </div>
   </div>
 
-  <script>
-    window.RUPEEVO_TRANSACTIONS = {{ sample.transactions|tojson }};
-    window.RUPEEVO_TRANSACTIONS_STORAGE_KEY = {{ ('rupeevo-transactions-' ~ session.get('user_id', 'guest'))|tojson }};
-    window.RUPEEVO_OPTIONS = {{ {
-      'categories': sample.transaction_categories,
-      'methods': sample.transaction_methods,
-      'accounts': sample.transaction_accounts
-    }|tojson }};
-  </script>
 {% endblock %}
 
 {% block scripts %}
+  <script src="{{ url_for('static', filename='js/api-client.js') }}"></script>
   <script src="{{ url_for('static', filename='js/transactions.js') }}"></script>
 {% endblock %}

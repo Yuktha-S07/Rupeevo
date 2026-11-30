@@ -2,6 +2,8 @@
 {% from "_macros.html" import icon %}
 
 {% block content %}
+  {% set expected_cash = cash_summary.expected_balance if cash_summary else 0 %}
+  {% set latest_cash_count = cash_counts[0] if cash_counts else none %}
   <div class="page-header">
     <div>
       <h1>Cash Management</h1>
@@ -12,6 +14,7 @@
       <button class="btn btn-outline btn-sm" id="updateActualBtn" type="button">{{ icon('copy', 15) }} Update Actual Balance</button>
       <button class="btn btn-outline btn-sm" id="addExpenseBtn" type="button">{{ icon('arrow-up', 15) }} Add Cash Expense</button>
       <button class="btn btn-sm" id="addIncomeBtn" type="button">{{ icon('plus', 15) }} Add Cash Income</button>
+      <button class="btn btn-outline btn-sm" id="addCashTransferBtn" type="button">{{ icon('swap', 15) }} ATM / cash transfer</button>
     </div>
   </div>
 
@@ -19,7 +22,7 @@
     <div class="wallet-hero-copy">
       <span class="eyebrow eyebrow-light">{{ icon('wallet', 14) }} Physical wallet</span>
       <h2>Current expected cash balance</h2>
-      <p class="wallet-balance" id="expectedBalance">₹0.00</p>
+      <p class="wallet-balance" id="expectedBalance">{{ expected_cash|inr }}</p>
       <p class="wallet-meta">Calculated from your opening balance and recorded cash movements.</p>
       <div class="wallet-hero-actions">
         <button class="btn btn-soft btn-sm" type="button" id="heroAddIncome">{{ icon('plus', 14) }} Cash received</button>
@@ -42,19 +45,19 @@
     <div class="stat-card">
       <div class="stat-top"><span class="stat-icon">{{ icon('arrow-down', 20) }}</span></div>
       <p class="stat-label">Total cash received</p>
-      <p class="stat-value text-emerald" id="totalReceived">₹0.00</p>
+      <p class="stat-value text-emerald" id="totalReceived">{{ cash_summary.total_received|inr if cash_summary else 0|inr }}</p>
       <p class="stat-note">Recorded additions to your wallet</p>
     </div>
     <div class="stat-card">
       <div class="stat-top"><span class="stat-icon stat-icon-rose">{{ icon('arrow-up', 20) }}</span></div>
       <p class="stat-label">Total cash spent</p>
-      <p class="stat-value" id="totalSpent">₹0.00</p>
+      <p class="stat-value" id="totalSpent">{{ cash_summary.total_spent|inr if cash_summary else 0|inr }}</p>
       <p class="stat-note">Recorded spending from your wallet</p>
     </div>
     <div class="stat-card">
       <div class="stat-top"><span class="stat-icon stat-icon-violet">{{ icon('calendar', 20) }}</span></div>
       <p class="stat-label">Last counted</p>
-      <p class="stat-value" style="font-size: 18px;">{{ sample.cash.last_counted }}</p>
+      <p class="stat-value" style="font-size: 18px;" id="lastCountedAt">{{ cash_summary.last_counted_at.strftime('%d %b %Y') if cash_summary and cash_summary.last_counted_at else 'Not counted' }}</p>
       <p class="stat-note">Keep counting regularly to stay accurate</p>
     </div>
   </div>
@@ -68,10 +71,26 @@
       <div class="table-scroll">
         <table class="data-table">
           <thead><tr><th>Description</th><th>Date</th><th class="align-right">Amount</th></tr></thead>
-          <tbody id="recentCashRows"></tbody>
+          <tbody id="recentCashRows">
+            {% for entry in entries[:5] %}
+            {% set cash_in = (entry.movement_type == 'transfer' and entry.to_account_id == cash_account.id) or (entry.movement_type != 'transfer' and entry.direction == 'in') %}
+            <tr>
+              <td>
+                <div class="tx-name">
+                  <span class="tx-icon {{ '' if cash_in else 'amber' }}">{{ entry.title[:1] }}</span>
+                  <span><strong>{{ entry.title }}</strong><small>{{ entry.category or 'Uncategorized' }}</small></span>
+                </div>
+              </td>
+              <td class="muted">{{ entry.movement_date.strftime('%d %b %Y') }}</td>
+              <td class="align-right amount {{ 'amount-income' if cash_in else '' }}">{{ '+' if cash_in else '−' }} {{ entry.amount|inr }}</td>
+            </tr>
+            {% else %}
+            <tr class="empty-row"><td colspan="3">No cash transactions recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
         </table>
       </div>
-      <div class="table-footer"><span class="small muted" id="cashStorageStatus" role="status">Cash entries save in this browser</span></div>
+      <div class="table-footer"><span class="small muted" id="cashStorageStatus" role="status">Live data from TiDB</span></div>
     </section>
 
     <section class="card reconciliation-card">
@@ -81,20 +100,20 @@
       <div class="card-body">
         <div class="recon-row">
           <span>Expected cash</span>
-          <strong id="recExpected">₹0.00</strong>
+          <strong id="recExpected">{{ latest_cash_count.expected_amount|inr if latest_cash_count else expected_cash|inr }}</strong>
         </div>
         <div class="recon-row">
           <span>Actual cash in wallet</span>
-          <strong id="recActual">₹0.00</strong>
+          <strong id="recActual">{{ latest_cash_count.counted_amount|inr if latest_cash_count else 'Not counted' }}</strong>
         </div>
         <div class="recon-row recon-difference" id="recDifferenceRow">
           <span>Difference</span>
-          <strong id="recDifference">₹0.00</strong>
+          <strong id="recDifference">{{ latest_cash_count.difference|abs|inr if latest_cash_count else '—' }}</strong>
         </div>
 
         <div class="recon-message" id="recMessage" role="status">
           <span class="recon-icon">{{ icon('alert', 18) }}</span>
-          <p id="recMessageText"></p>
+          <p id="recMessageText">{{ 'No cash count recorded yet. Count your cash to compare it with the expected balance.' if not latest_cash_count else 'Your latest cash count is ready for reconciliation.' }}</p>
         </div>
 
         <button class="btn btn-outline" type="button" id="recUpdateBtn" style="width: 100%; margin-top: 4px;">
@@ -110,23 +129,15 @@
         <div><h3>Latest note count</h3><p>From your last physical cash count</p></div>
       </div>
       <div class="card-body">
-        <div class="denomination-grid">
-          {% for note in sample.cash.denominations %}
-          <div class="denomination">
-            <strong>{{ note.note }}</strong>
-            <span>{{ note.count }} notes</span>
-            <span class="small strong">{{ note.value|inr }}</span>
-          </div>
-          {% endfor %}
-        </div>
+        <div class="denomination-grid" id="denominationGrid"></div>
       </div>
     </section>
 
     <section class="card">
       <div class="card-header"><div><h3>About physical cash</h3><p>Keeping cash separate makes reconciliation easier</p></div></div>
       <div class="card-body" style="padding-top: 4px;">
-        <div class="setting-row"><div><strong>Opening balance</strong><small>Cash you started with</small></div><span class="strong" id="openingBalance">₹0.00</span></div>
-        <div class="setting-row"><div><strong>Recorded movements</strong><small>Received and spent entries</small></div><span class="strong" id="movementCount">0</span></div>
+        <div class="setting-row"><div><strong>Opening balance</strong><small>Cash you started with</small></div><span class="strong" id="openingBalance">{{ cash_account.opening_balance|inr if cash_account else 0|inr }}</span></div>
+        <div class="setting-row"><div><strong>Recorded movements</strong><small>Received and spent entries</small></div><span class="strong" id="movementCount">{{ cash_summary.movement_count if cash_summary else 0 }}</span></div>
         <div class="setting-row"><div><strong>Online money</strong><small>Bank and UPI activity lives elsewhere</small></div><a class="text-link" href="{{ url_for('main.banks') }}">View accounts</a></div>
       </div>
     </section>
@@ -145,6 +156,7 @@
           <div class="type-toggle" role="radiogroup" aria-label="Cash transaction type">
             <label class="type-option"><input type="radio" name="cashType" value="in" checked /><span>{{ icon('arrow-down', 15) }} Cash Received</span></label>
             <label class="type-option"><input type="radio" name="cashType" value="out" /><span>{{ icon('arrow-up', 15) }} Cash Spent</span></label>
+            <label class="type-option"><input type="radio" name="cashType" value="transfer" /><span>{{ icon('swap', 15) }} ATM / Transfer</span></label>
           </div>
 
           <div class="form-grid">
@@ -161,6 +173,20 @@
               <label for="cashDate">Date <span class="required">*</span></label>
               <input id="cashDate" class="form-control" type="date" />
               <span class="error" id="cashDateError" role="alert"></span>
+            </div>
+            <div class="field field-full" id="cashTransferFields" hidden>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="cashSourceAccount">From account</label>
+                  <select id="cashSourceAccount" class="form-control"></select>
+                  <span class="error" id="cashSourceAccountError" role="alert"></span>
+                </div>
+                <div class="field">
+                  <label for="cashDestinationAccount">To account</label>
+                  <select id="cashDestinationAccount" class="form-control"></select>
+                  <span class="error" id="cashDestinationAccountError" role="alert"></span>
+                </div>
+              </div>
             </div>
             <div class="field field-full">
               <label for="cashDescription">Description <span class="required">*</span></label>
@@ -222,17 +248,9 @@
     </div>
   </div>
 
-  <script>
-    window.RUPEEVO_CASH_STORAGE_KEY = {{ ('rupeevo-cash-' ~ session.get('user_id', 'guest'))|tojson }};
-    window.RUPEEVO_CASH = {{ {
-      'opening_balance': sample.cash.opening_balance,
-      'actual_balance': sample.cash.actual_balance,
-      'categories': sample.cash.categories,
-      'transactions': sample.cash.activity
-    }|tojson }};
-  </script>
 {% endblock %}
 
 {% block scripts %}
+  <script src="{{ url_for('static', filename='js/api-client.js') }}"></script>
   <script src="{{ url_for('static', filename='js/cash.js') }}"></script>
 {% endblock %}

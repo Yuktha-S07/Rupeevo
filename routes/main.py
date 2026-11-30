@@ -5,6 +5,7 @@ from datetime import datetime
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
 
 from config.database import DB_NAME, is_connected
+from services import finance_service
 
 main_bp = Blueprint("main", __name__)
 
@@ -257,7 +258,16 @@ def db_test():
 
 @main_bp.route("/dashboard")
 def dashboard():
-    return render_page("dashboard.html", "dashboard", "Dashboard")
+    user_id = session["user_id"]
+    summary = finance_service.get_dashboard_totals(user_id)
+    transactions = finance_service.list_movements(user_id)
+    return render_page(
+        "dashboard.html",
+        "dashboard",
+        "Dashboard",
+        summary=summary,
+        transactions=transactions,
+    )
 
 
 @main_bp.route("/transactions")
@@ -267,12 +277,42 @@ def transactions():
 
 @main_bp.route("/cash")
 def cash():
-    return render_page("cash.html", "cash", "Cash Management")
+    user_id = session["user_id"]
+    cash_account = finance_service.get_default_cash_account(user_id)
+    cash_summary = finance_service.get_cash_summary(user_id)
+    cash_counts = finance_service.list_cash_counts(user_id, limit=10)
+    entries = (
+        finance_service.list_movements(
+            user_id, status="active", account_id=cash_account["id"]
+        )
+        if cash_account
+        else []
+    )
+    return render_page(
+        "cash.html",
+        "cash",
+        "Cash Management",
+        cash_account=cash_account,
+        cash_summary=cash_summary,
+        cash_counts=cash_counts,
+        entries=entries,
+    )
 
 
 @main_bp.route("/banks")
 def banks():
-    return render_page("banks.html", "banks", "Bank Accounts")
+    user_id = session["user_id"]
+    accounts = finance_service.list_accounts(user_id)
+    movements = finance_service.list_movements(user_id, limit=6)
+    account_map = {account["id"]: account for account in accounts}
+    return render_page(
+        "banks.html",
+        "banks",
+        "Bank Accounts",
+        accounts=accounts,
+        movements=movements,
+        account_map=account_map,
+    )
 
 
 @main_bp.route("/budgets")

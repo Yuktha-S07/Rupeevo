@@ -2,36 +2,43 @@
 {% from "_macros.html" import icon, badge %}
 
 {% block content %}
+  {% set has_default_cash = accounts|selectattr('is_default_cash')|list|length > 0 %}
   <div class="page-header">
     <div>
       <h1>Bank Accounts</h1>
       <p>All your accounts in one place — balances, types and connections</p>
     </div>
     <div class="page-actions">
-      <button class="btn btn-sm" type="button">{{ icon('plus', 15) }} Link account</button>
+      <button class="btn btn-sm" id="linkAccountBtn" type="button">{{ icon('plus', 15) }} Link account</button>
     </div>
   </div>
 
   <div class="account-grid" style="margin-bottom: 18px;">
-    {% if not sample.accounts %}
+    {% if not accounts %}
     <div class="empty-state" style="grid-column:1/-1;">
       <strong>No bank accounts yet</strong>
       <p class="muted">Add or link an account to see balances and activity here.</p>
     </div>
     {% endif %}
-    {% for account in sample.accounts %}
-    <article class="account-card">
+    {% for account in accounts %}
+    <article class="account-card"
+      data-account-id="{{ account.id }}"
+      data-account-name="{{ account.name }}"
+      data-account-type="{{ account.account_type }}"
+      data-account-institution="{{ account.institution or '' }}"
+      data-account-number="{{ account.masked_number or '' }}"
+      data-account-balance="{{ account.current_balance }}">
       <div class="account-head">
         <div class="account-title">
-          <span class="avatar {{ account.color }}">{{ icon('bank', 18) }}</span>
-          <span><strong>{{ account.name }}</strong><small>{{ account.type }}</small></span>
+          <span class="avatar {{ ['emerald', 'blue', 'violet', 'amber'][loop.index0 % 4] }}">{{ icon('wallet' if account.account_type == 'wallet' else 'bank', 18) }}</span>
+          <span><strong>{{ account.name }}</strong><small>{{ account.account_type|capitalize }}</small></span>
         </div>
-        {{ badge('Primary', 'emerald') if account.primary else badge('Active', 'neutral') }}
+        {{ badge('Primary', 'emerald') if account.is_default_cash or (loop.first and not has_default_cash) else badge('Active', 'neutral') }}
       </div>
-      <p class="account-balance">{{ account.balance|inr }}</p>
+      <p class="account-balance">{{ account.current_balance|inr }}</p>
       <div class="account-meta">
-        <span>{{ account.number }}</span>
-        <span>{{ icon('check', 12) }} Connected</span>
+        <span>{{ account.institution or 'No institution' }}</span>
+        <span>{{ account.masked_number or 'No masked number' }}</span>
       </div>
     </article>
     {% endfor %}
@@ -40,30 +47,86 @@
   <section class="card">
     <div class="card-header">
       <div><h3>Account activity</h3><p>Latest credits and debits across accounts</p></div>
-      <button class="btn btn-outline btn-sm" type="button">{{ icon('download', 15) }} Export</button>
+      <button class="btn btn-outline btn-sm" id="exportAccountsBtn" type="button">{{ icon('download', 15) }} Export</button>
     </div>
     <div class="table-scroll">
       <table class="data-table">
         <thead><tr><th>Transaction</th><th>Account</th><th>Date</th><th>Status</th><th class="align-right">Amount</th></tr></thead>
         <tbody>
-          {% for tx in sample.transactions[:6] %}
+          {% for tx in movements %}
+          {% set source_account = account_map.get(tx.account_id) %}
+          {% set destination_account = account_map.get(tx.to_account_id) if tx.to_account_id else none %}
+          {% set tx_income = tx.movement_type == 'income' %}
           <tr>
             <td>
               <div class="tx-name">
-                <span class="tx-icon {{ 'blue' if tx.type == 'income' else '' }}">{{ icon(tx.icon, 17) }}</span>
-                <span><strong>{{ tx.name }}</strong><small>{{ tx.category }}</small></span>
+                <span class="tx-icon {{ 'blue' if tx_income else '' }}">{{ icon('trend' if tx_income else 'wallet', 17) }}</span>
+                <span><strong>{{ tx.title }}</strong><small>{{ tx.category or tx.movement_type|capitalize }}</small></span>
               </div>
             </td>
-            <td class="muted">{{ sample.accounts[loop.index0 % 4].name }}</td>
-            <td class="muted">{{ tx.date }}</td>
-            <td>{{ badge(tx.status, 'success') }}</td>
-            <td class="align-right amount {{ 'amount-income' if tx.type == 'income' else '' }}">
-              {{ '+' if tx.type == 'income' else '−' }} {{ tx.amount|inr }}
+            <td class="muted">{{ source_account.name if source_account else 'Account' }}{% if destination_account %} → {{ destination_account.name }}{% endif %}</td>
+            <td class="muted">{{ tx.movement_date.strftime('%d %b %Y') }}</td>
+            <td>{{ badge(tx.status|capitalize, 'success') }}</td>
+            <td class="align-right amount {{ 'amount-income' if tx_income else '' }}">
+              {{ '↔' if tx.movement_type == 'transfer' else ('+' if tx.direction == 'in' else '−') }} {{ tx.amount|inr }}
             </td>
           </tr>
+          {% else %}
+          <tr class="empty-row"><td colspan="5">No account activity recorded yet.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </section>
+
+  <div class="modal" id="linkAccountModal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="linkAccountTitle">
+      <div class="modal-header">
+        <div><h2 id="linkAccountTitle">Link account</h2><p>Add a bank account or digital wallet</p></div>
+        <button class="icon-button" type="button" data-close-modal aria-label="Close dialog">{{ icon('x', 18) }}</button>
+      </div>
+      <form id="linkAccountForm" novalidate>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field">
+              <label for="accountName">Account name <span class="required">*</span></label>
+              <input id="accountName" class="form-control" maxlength="100" required />
+              <span class="error" id="accountNameError" role="alert"></span>
+            </div>
+            <div class="field">
+              <label for="accountType">Type <span class="required">*</span></label>
+              <select id="accountType" class="form-control" required>
+                <option value="bank">Bank</option>
+                <option value="wallet">Wallet</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="accountInstitution">Institution</label>
+              <input id="accountInstitution" class="form-control" maxlength="100" />
+            </div>
+            <div class="field">
+              <label for="accountMaskedNumber">Masked number</label>
+              <input id="accountMaskedNumber" class="form-control" maxlength="20" placeholder="•••• 1234" />
+            </div>
+            <div class="field field-full">
+              <label for="accountOpeningBalance">Opening balance</label>
+              <input id="accountOpeningBalance" class="form-control" type="number" step="0.01" value="0.00" />
+              <span class="error" id="accountOpeningBalanceError" role="alert"></span>
+            </div>
+          </div>
+          <p class="small muted" id="accountFormStatus" role="status"></p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" data-close-modal>Cancel</button>
+          <button class="btn" type="submit" id="saveAccountBtn">Save account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/api-client.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/banks.js') }}"></script>
 {% endblock %}
