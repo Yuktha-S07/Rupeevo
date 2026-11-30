@@ -5,89 +5,171 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Rupeevo — Making Every Rupee Count</title>
-    <meta name="description" content="Rupeevo brings your cash, bank accounts, UPI transactions, income, expenses, budgets and savings together in one calm place." />
+    <meta name="description" content="Take control of income, expenses, cash and savings with Rupeevo, a personal finance management platform." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
   </head>
   <body class="landing-body">
     <header class="landing-header">
-      <a href="{{ url_for('main.index') }}" class="brand-lockup">
+      <a href="{{ url_for('main.index') }}" class="brand-lockup" aria-label="Rupeevo home">
         <span class="brand-mark">₹</span>
         <span class="brand-text">Rupeevo<small>Making Every Rupee Count</small></span>
       </a>
-      <nav class="landing-nav">
+
+      <nav class="landing-nav" aria-label="Main navigation">
+        <a href="{{ url_for('main.index') }}">Home</a>
         <a href="#features">Features</a>
-        <a href="{{ url_for('main.db_test') }}">System status</a>
-        <a class="btn btn-sm" href="{{ url_for('auth.register') }}">Get started</a>
+        <a class="btn btn-outline btn-sm" href="{{ url_for('auth.login') }}">Login</a>
+        <a class="btn btn-sm" href="{{ url_for('auth.register') }}">Get Started</a>
       </nav>
+
+      <details class="landing-mobile-menu">
+        <summary aria-label="Open navigation menu">Menu</summary>
+        <nav class="landing-mobile-links" aria-label="Mobile navigation">
+          <a href="{{ url_for('main.index') }}">Home</a>
+          <a href="#features">Features</a>
+          <a href="{{ url_for('auth.login') }}">Login</a>
+          <a href="{{ url_for('auth.register') }}">Get Started</a>
+        </nav>
+      </details>
     </header>
 
     <main>
       <section class="landing-hero">
         <div>
-          <span class="eyebrow">{{ icon('sparkles', 14) }} Your money, in one place</span>
-          <h1>Making every rupee <em>count.</em></h1>
+          <span class="landing-eyebrow">{{ icon('sparkles', 14) }} Your money, in one place</span>
+          <h1>Manage Your Money.<br /><em>Make Every Rupee Count.</em></h1>
           <p class="landing-lede">
-            Rupeevo brings your cash, bank accounts, UPI activity, income,
-            expenses, budgets and savings goals into one clean, calm dashboard —
-            so you always know where you stand and what comes next.
+            Take control of your income, expenses, cash and savings with one
+            simple personal finance management platform.
           </p>
           <div class="hero-actions">
-            <a class="btn" href="{{ url_for('auth.register') }}">Create your account {{ icon('chevron-right', 15) }}</a>
-            <a class="btn btn-outline" href="{{ url_for('main.dashboard') }}">Explore the dashboard</a>
+            <a class="btn" href="{{ url_for('auth.register') }}">
+              Get Started {{ icon('chevron-right', 15) }}
+            </a>
+            <a class="btn btn-outline" href="#features">Explore Dashboard</a>
           </div>
-          <p class="hero-note">{{ icon('check', 15) }} Free to use · Your data stays yours · Built for everyday India</p>
         </div>
 
-        <div class="hero-preview" aria-hidden="true">
+        <aside class="hero-preview" role="img" aria-label="Illustrative Rupeevo dashboard preview; it contains no account data.">
           <div class="preview-card">
             <div class="preview-top">
-              <div>
-                <span class="small muted">Total balance</span>
-                <div class="preview-balance">₹0.00</div>
+              <span class="preview-caption">Your overview</span>
+              <span class="preview-status">Illustrative preview</span>
+            </div>
+
+            <div class="preview-summary">
+              <span>Financial overview</span>
+              <strong>Clarity, at a glance.</strong>
+            </div>
+
+            <div class="preview-stat-grid">
+              <div class="preview-stat">
+                <span>Money coming in</span>
+                <strong>Income</strong>
+              </div>
+              <div class="preview-stat preview-stat-expense">
+                <span>Money going out</span>
+                <strong>Expenses</strong>
               </div>
             </div>
-            <div class="preview-grid">
-              <div class="preview-tile"><span>Money in</span><strong class="text-emerald">₹0.00</strong></div>
-              <div class="preview-tile"><span>Money out</span><strong>₹0.00</strong></div>
+
+            <div class="preview-chart">
+              <div class="preview-chart-heading">
+                <span>Cash flow</span>
+                <span>Illustration</span>
+              </div>
+              <div class="preview-chart-bars" aria-hidden="true">
+                <span style="height: 38%"></span>
+                <span style="height: 58%"></span>
+                <span style="height: 46%"></span>
+                <span style="height: 72%"></span>
+                <span style="height: 54%"></span>
+                <span style="height: 84%"></span>
+                <span style="height: 65%"></span>
+                <span style="height: 92%"></span>
+              </div>
             </div>
-            <span class="small muted">Cash flow this month</span>
-            <div class="preview-bars">
-              <span style="height: 45%"></span><span style="height: 68%"></span>
-              <span style="height: 54%"></span><span style="height: 76%"></span>
-              <span style="height: 62%"></span><span style="height: 88%"></span>
-              <span style="height: 70%"></span><span style="height: 95%"></span>
-            </div>
+            <p class="preview-footnote">Illustrative interface · No account data</p>
           </div>
+        </aside>
+      </section>
+
+      <section class="landing-section" id="features" aria-labelledby="features-title">
+        <div class="landing-section-heading">
+          <h2 id="features-title">Explore Rupeevo</h2>
+        </div>
+
+        <div class="feature-grid">
+          <article class="landing-card feature-card">
+            <span class="feature-icon">{{ icon('swap', 20) }}</span>
+            <h3>Transaction Tracking</h3>
+            <p>Organize income, spending and transfers with categories and useful filters.</p>
+          </article>
+          <article class="landing-card feature-card">
+            <span class="feature-icon">{{ icon('wallet', 20) }}</span>
+            <h3>Cash Management</h3>
+            <p>Record cash in and out, and reconcile what you carry in your wallet.</p>
+          </article>
+          <article class="landing-card feature-card">
+            <span class="feature-icon">{{ icon('bank', 20) }}</span>
+            <h3>Bank Accounts</h3>
+            <p>Keep account balances organized alongside your day-to-day cash.</p>
+          </article>
+          <article class="landing-card feature-card">
+            <span class="feature-icon">{{ icon('pie', 20) }}</span>
+            <h3>Budget Planning</h3>
+            <p>Set spending limits by category and keep an eye on your monthly plan.</p>
+          </article>
+          <article class="landing-card feature-card">
+            <span class="feature-icon">{{ icon('target', 20) }}</span>
+            <h3>Savings Goals</h3>
+            <p>Give your savings a purpose with targets for the things that matter.</p>
+          </article>
+          <article class="landing-card feature-card">
+            <span class="feature-icon">{{ icon('repeat', 20) }}</span>
+            <h3>Recurring Payments</h3>
+            <p>Keep repeating bills and subscriptions visible as they come due.</p>
+          </article>
         </div>
       </section>
 
-      <section class="landing-features" id="features">
-        <h2>Everything you need to stay in control</h2>
-        <p>One thoughtful workspace for the money decisions you make every day.</p>
-        <div class="feature-grid">
-          <article class="feature-card">
-            <span class="feature-icon">{{ icon('wallet', 20) }}</span>
-            <h3>Cash & accounts</h3>
-            <p>Track notes in your wallet and every bank or UPI balance side by side.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-icon">{{ icon('swap', 20) }}</span>
-            <h3>Transactions</h3>
-            <p>See income, expenses and transfers clearly categorized and easy to find.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-icon">{{ icon('pie', 20) }}</span>
-            <h3>Budgets</h3>
-            <p>Set monthly limits and get a gentle nudge before you overspend.</p>
-          </article>
+      <section class="landing-cta-wrap" aria-labelledby="cta-title">
+        <div class="landing-cta">
+          <h2 id="cta-title">Your Financial Journey Starts Here.</h2>
+          <p>Bring your finances together and make smarter money decisions.</p>
+          <a class="btn" href="{{ url_for('auth.register') }}">
+            Get Started {{ icon('chevron-right', 15) }}
+          </a>
         </div>
       </section>
     </main>
 
-    <footer class="landing-footer">© 2026 Rupeevo · Making Every Rupee Count</footer>
+    <footer class="landing-footer">
+      <div class="landing-footer-inner">
+        <div>
+          <a href="{{ url_for('main.index') }}" class="brand-lockup" aria-label="Rupeevo home">
+            <span class="brand-mark">₹</span>
+            <span class="brand-text">Rupeevo<small>Making Every Rupee Count</small></span>
+          </a>
+          <p class="landing-footer-copy">A clearer view of your everyday finances.</p>
+        </div>
+        <nav class="landing-footer-nav" aria-label="Footer navigation">
+          <a href="{{ url_for('main.index') }}">Home</a>
+          <a href="#features">Features</a>
+          <a href="{{ url_for('auth.login') }}">Login</a>
+          <a href="{{ url_for('auth.register') }}">Get Started</a>
+          <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
+          <a href="{{ url_for('main.db_test') }}">System status</a>
+          <a href="{{ url_for('main.terms') }}">Terms and Conditions</a>
+        </nav>
+      </div>
+      <div class="landing-footer-bottom">
+        © 2026 Rupeevo · Making Every Rupee Count
+      </div>
+    </footer>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
   </body>
 </html>
