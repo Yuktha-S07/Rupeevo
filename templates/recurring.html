@@ -1,81 +1,87 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, badge %}
+{% from "_macros.html" import icon %}
 
 {% block content %}
-  {% set monthly_total = sample.recurring|sum(attribute='amount') %}
-  {% set auto_total = sample.recurring|selectattr('auto')|sum(attribute='amount') %}
-
   <div class="page-header">
-    <div>
-      <h1>Recurring Payments</h1>
-      <p>Subscriptions, bills and auto-payments — never be caught off guard</p>
-    </div>
-    <div class="page-actions">
-      <button class="btn btn-sm" type="button">{{ icon('plus', 15) }} Add payment</button>
-    </div>
+    <div><h1>Recurring Payments</h1><p>Subscriptions, bills and auto-payments — never be caught off guard</p></div>
+    <div class="page-actions"><button id="openRecurring" class="btn btn-sm" type="button">{{ icon('plus', 15) }} Add payment</button></div>
   </div>
+  <p id="recurringStatus" class="muted" role="status" aria-live="polite"></p>
 
   <div class="stats-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
-    <div class="stat-card">
-      <div class="stat-top"><span class="stat-icon">{{ icon('repeat', 20) }}</span></div>
-      <p class="stat-label">Monthly commitments</p>
-      <p class="stat-value">{{ monthly_total|inr }}</p>
-      <p class="stat-note">Across {{ sample.recurring|length }} payments</p>
-    </div>
-    <div class="stat-card">
-      <div class="stat-top"><span class="stat-icon stat-icon-violet">{{ icon('bolt', 20) }}</span></div>
-      <p class="stat-label">On auto-pay</p>
-      <p class="stat-value">{{ auto_total|inr }}</p>
-      <p class="stat-note">Handled automatically</p>
-    </div>
-    <div class="stat-card">
-      <div class="stat-top"><span class="stat-icon stat-icon-amber">{{ icon('calendar', 20) }}</span></div>
-      <p class="stat-label">Due in next 10 days</p>
-      <p class="stat-value">{{ 31900|inr }}</p>
-      <p class="stat-note">3 payments coming up</p>
-    </div>
+    <div class="stat-card"><div class="stat-top"><span class="stat-icon">{{ icon('repeat', 20) }}</span></div><p class="stat-label">Monthly commitments</p><p id="monthlyCommitments" class="stat-value">₹0.00</p><p id="recurringCount" class="stat-note">Across 0 payments</p></div>
+    <div class="stat-card"><div class="stat-top"><span class="stat-icon stat-icon-violet">{{ icon('bolt', 20) }}</span></div><p class="stat-label">On auto-pay</p><p id="autoPayTotal" class="stat-value">₹0.00</p><p id="autoPayCount" class="stat-note">0 payments</p></div>
+    <div class="stat-card"><div class="stat-top"><span class="stat-icon stat-icon-amber">{{ icon('calendar', 20) }}</span></div><p class="stat-label">Due in next 10 days</p><p id="dueSoonCount" class="stat-value">0</p><p class="stat-note">Scheduled payments</p></div>
   </div>
 
   <section class="card">
-    <div class="card-header">
-      <div><h3>All recurring payments</h3><p>Toggle auto-pay or edit any payment</p></div>
-    </div>
+    <div class="card-header"><div><h3>All recurring payments</h3><p>Toggle auto-pay or manage any payment</p></div></div>
     <div class="table-scroll">
       <table class="data-table">
-        <thead><tr><th>Payment</th><th>Category</th><th>Next due</th><th>Auto-pay</th><th>Status</th><th class="align-right">Amount</th></tr></thead>
-        <tbody>
-          {% for item in sample.recurring %}
-          <tr>
-            <td>
-              <div class="tx-name">
-                <span class="tx-icon {{ 'amber' if not item.auto else '' }}">{{ icon(item.icon, 17) }}</span>
-                <span><strong>{{ item.name }}</strong><small>Monthly</small></span>
-              </div>
-            </td>
-            <td class="muted">{{ item.category }}</td>
-            <td class="muted">{{ item.due }}</td>
-            <td>
-              <label class="toggle">
-                <input type="checkbox" {{ 'checked' if item.auto else '' }} aria-label="Auto-pay for {{ item.name }}" />
-                <span class="toggle-slider"></span>
-              </label>
-            </td>
-            <td>{{ badge('Auto', 'emerald') if item.auto else badge('Manual', 'warning') }}</td>
-            <td class="align-right amount">{{ item.amount|inr }}</td>
-          </tr>
+        <thead><tr><th>Payment</th><th>Category</th><th>Next due</th><th>Auto-pay</th><th>Status</th><th class="align-right">Amount</th><th>Actions</th></tr></thead>
+        <tbody id="recurringRows">
+          {% for item in recurring_payments %}
+            <tr data-recurring-id="{{ item.id }}">
+              <td><div class="tx-name"><span class="tx-icon">{{ icon(item.icon or 'repeat', 17) }}</span><span><strong>{{ item.name }}</strong><small>{{ item.frequency|title }} · {{ item.payment_method or 'Not specified' }}</small></span></div></td>
+              <td class="muted">{{ item.category }}</td>
+              <td class="muted">{{ item.next_due }}</td>
+              <td><label class="toggle"><input type="checkbox" data-recurring-auto {{ 'checked' if item.auto_pay else '' }} aria-label="Auto-pay for {{ item.name }}" /><span class="toggle-slider"></span></label></td>
+              <td><span class="badge {{ 'badge-emerald' if item.status == 'paid' else 'badge-warning' if item.status == 'overdue' else 'badge-neutral' }}">{{ item.status|title }}</span></td>
+              <td class="align-right amount">{{ item.amount|inr }}</td>
+              <td><button class="text-link" type="button" data-recurring-action="paid" {{ 'disabled' if item.status == 'paid' else '' }}>Mark paid</button> <button class="text-link" type="button" data-recurring-action="edit">Edit</button> <button class="text-link" type="button" data-recurring-action="delete">Delete</button></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="muted">No recurring payments yet.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </section>
 
-  <section class="card" style="margin-top: 18px;">
-    <div class="card-body" style="display: flex; gap: 14px; align-items: flex-start;">
+  <section class="card" style="margin-top:18px;">
+    <div class="card-body" style="display:flex;gap:14px;align-items:flex-start;">
       <span class="insight-icon">{{ icon('sparkles', 19) }}</span>
-      <div>
-        <h3 style="font-size: 13px;">A gentle reminder</h3>
-        <p class="small muted" style="margin-top: 4px;">Your Netflix payment is due on 18 Nov. Keeping auto-pay on means one less thing to remember this week.</p>
-      </div>
+      <div><h3 style="font-size:13px;">Stay prepared</h3><p class="small muted" style="margin-top:4px;">Recurring payments are reminders. Marking one paid records an expense against the account you choose.</p></div>
     </div>
   </section>
+
+  <div id="recurringModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="recurringModalTitle" hidden>
+    <div class="modal-backdrop" data-close-recurring></div>
+    <div class="modal-dialog">
+      <div class="modal-header"><div><p class="eyebrow">RECURRING PAYMENT</p><h2 id="recurringModalTitle">Add payment</h2></div><button class="icon-button" type="button" data-close-recurring aria-label="Close">×</button></div>
+      <form id="recurringForm" class="form-section">
+        <input id="recurringId" type="hidden" />
+        <div class="form-grid">
+          <div class="field field-full"><label for="recurringName">Name</label><input id="recurringName" class="form-control" maxlength="150" required /></div>
+          <div class="field"><label for="recurringCategory">Category</label><input id="recurringCategory" class="form-control" maxlength="100" required /></div>
+          <div class="field"><label for="recurringAmount">Amount</label><input id="recurringAmount" class="form-control" type="number" min="0.01" step="0.01" required /></div>
+          <div class="field"><label for="recurringFrequency">Frequency</label><select id="recurringFrequency" class="form-control" required><option value="weekly">Weekly</option><option value="monthly" selected>Monthly</option><option value="yearly">Yearly</option></select></div>
+          <div class="field"><label for="recurringNextDue">Next due</label><input id="recurringNextDue" class="form-control" type="date" required /></div>
+          <div class="field"><label for="recurringMethod">Payment method</label><input id="recurringMethod" class="form-control" maxlength="30" /></div>
+          <div class="field"><label for="recurringIcon">Icon</label><input id="recurringIcon" class="form-control" maxlength="50" placeholder="repeat" /></div>
+          <div class="field field-full"><label class="toggle"><input id="recurringAutoPay" type="checkbox" /><span class="toggle-slider"></span></label><span>Enable auto-pay</span></div>
+        </div>
+        <div class="modal-actions"><button class="btn btn-outline btn-sm" type="button" data-close-recurring>Cancel</button><button id="saveRecurring" class="btn btn-sm" type="submit">Save payment</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="markPaidModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="markPaidTitle" hidden>
+    <div class="modal-backdrop" data-close-recurring></div>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header"><div><p class="eyebrow">RECORD EXPENSE</p><h2 id="markPaidTitle">Mark as paid</h2></div><button class="icon-button" type="button" data-close-recurring aria-label="Close">×</button></div>
+      <form id="markPaidForm" class="form-section">
+        <input id="markPaidId" type="hidden" />
+        <p id="markPaidName" class="muted"></p>
+        <div class="field"><label for="paidAccount">Paid from</label><select id="paidAccount" class="form-control" required></select></div>
+        <div class="modal-actions"><button class="btn btn-outline btn-sm" type="button" data-close-recurring>Cancel</button><button class="btn btn-sm" type="submit">Record payment</button></div>
+      </form>
+    </div>
+  </div>
+  <p id="recurringToast" class="toast" role="status" aria-live="polite"></p>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/api-client.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/recurring.js') }}"></script>
 {% endblock %}

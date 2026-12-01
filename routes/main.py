@@ -5,7 +5,7 @@ from datetime import datetime
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
 
 from config.database import DB_NAME, is_connected
-from services import finance_service
+from services import finance_service, support_service
 
 main_bp = Blueprint("main", __name__)
 
@@ -317,27 +317,65 @@ def banks():
 
 @main_bp.route("/budgets")
 def budgets():
-    return render_page("budgets.html", "budgets", "Budgets")
+    period = datetime.now().strftime("%Y-%m")
+    return render_page(
+        "budgets.html",
+        "budgets",
+        "Budgets",
+        budgets=support_service.list_budgets(session["user_id"], period),
+        budget_period=period,
+    )
 
 
 @main_bp.route("/goals")
 def goals():
-    return render_page("goals.html", "goals", "Savings Goals")
+    user_id = session["user_id"]
+    return render_page(
+        "goals.html",
+        "goals",
+        "Savings Goals",
+        goals=support_service.list_goals(user_id),
+        contributions=support_service.list_goal_contributions(user_id),
+    )
 
 
 @main_bp.route("/recurring")
 def recurring():
-    return render_page("recurring.html", "recurring", "Recurring Payments")
+    return render_page(
+        "recurring.html",
+        "recurring",
+        "Recurring Payments",
+        recurring_payments=support_service.list_recurring(session["user_id"]),
+    )
 
 
 @main_bp.route("/settings")
 def settings():
-    return render_page("settings.html", "settings", "Settings")
+    return render_page(
+        "settings.html",
+        "settings",
+        "Settings",
+        user_settings=support_service.get_settings(session["user_id"]),
+    )
 
 
 @main_bp.route("/profile")
 def profile():
-    return render_page("profile.html", "profile", "Profile")
+    user_id = session["user_id"]
+    profile_data = support_service.get_profile(user_id)
+    accounts = finance_service.list_accounts(user_id)
+    return render_page(
+        "profile.html",
+        "profile",
+        "Profile",
+        profile=profile_data,
+        linked_account_count=sum(
+            account["account_type"] in {"bank", "wallet"} for account in accounts
+        ),
+        active_goal_count=sum(
+            goal["status"] == "active" for goal in support_service.list_goals(user_id)
+        ),
+    )
 
 
 @main_bp.route("/reports")

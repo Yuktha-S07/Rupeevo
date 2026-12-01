@@ -2,46 +2,57 @@
 {% from "_macros.html" import icon %}
 
 {% block content %}
-  <div class="page-header">
-    <div>
-      <h1>Settings</h1>
-      <p>Make Rupeevo feel like yours</p>
-    </div>
-  </div>
+  <div class="page-header"><div><h1>Settings</h1><p>Make Rupeevo feel like yours</p></div></div>
+  <p id="settingsStatus" class="muted" role="status" aria-live="polite"></p>
 
   <div class="two-column">
     <div class="stack">
       <section class="card">
-        <div class="card-header"><div><h3>Preferences</h3><p>Language, currency and display</p></div></div>
-        <div class="form-section">
+        <div class="card-header"><div><h3>Preferences</h3><p>Currency and display</p></div></div>
+        <form id="settingsForm" class="form-section">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <div class="form-grid">
             <div class="field">
               <label for="currency">Base currency</label>
-              <select id="currency" class="form-control"><option>INR — Indian Rupee (₹)</option><option>USD — US Dollar ($)</option></select>
+              <select id="currency" class="form-control">
+                <option value="INR" {{ 'selected' if user_settings.currency == 'INR' else '' }}>INR — Indian Rupee (₹)</option>
+                <option value="USD" {{ 'selected' if user_settings.currency == 'USD' else '' }}>USD — US Dollar ($)</option>
+              </select>
             </div>
             <div class="field">
-              <label for="week-start">Week starts on</label>
-              <select id="week-start" class="form-control"><option>Monday</option><option>Sunday</option></select>
+              <label for="weekStart">Week starts on</label>
+              <select id="weekStart" class="form-control">
+                <option value="monday" {{ 'selected' if user_settings.week_start == 'monday' else '' }}>Monday</option>
+                <option value="sunday" {{ 'selected' if user_settings.week_start == 'sunday' else '' }}>Sunday</option>
+              </select>
             </div>
             <div class="field">
-              <label for="date-format">Date format</label>
-              <select id="date-format" class="form-control"><option>18 Nov 2026</option><option>11/18/2026</option></select>
+              <label for="dateFormat">Date format</label>
+              <select id="dateFormat" class="form-control">
+                <option value="DD MMM YYYY" {{ 'selected' if user_settings.date_format == 'DD MMM YYYY' else '' }}>18 Nov 2026</option>
+                <option value="MM/DD/YYYY" {{ 'selected' if user_settings.date_format == 'MM/DD/YYYY' else '' }}>11/18/2026</option>
+                <option value="YYYY-MM-DD" {{ 'selected' if user_settings.date_format == 'YYYY-MM-DD' else '' }}>2026-11-18</option>
+              </select>
             </div>
             <div class="field">
               <label for="theme">Appearance</label>
-              <select id="theme" class="form-control"><option>Light · Warm minimal</option><option>System default</option></select>
+              <select id="theme" class="form-control">
+                <option value="light" {{ 'selected' if user_settings.theme == 'light' else '' }}>Light · Warm minimal</option>
+                <option value="system" {{ 'selected' if user_settings.theme == 'system' else '' }}>System default</option>
+                <option value="dark" {{ 'selected' if user_settings.theme == 'dark' else '' }}>Dark</option>
+              </select>
             </div>
           </div>
-          <button class="btn btn-sm" type="button">Save preferences</button>
-        </div>
+          <div class="modal-actions"><button class="btn btn-sm" type="submit">{{ icon('check', 14) }} Save preferences</button></div>
+        </form>
       </section>
 
       <section class="card">
         <div class="card-header"><div><h3>Security</h3><p>Keep your account protected</p></div></div>
         <div class="form-section">
-          <div class="setting-row"><div><strong>Password</strong><small>Last changed 3 months ago</small></div><button class="btn btn-outline btn-sm" type="button">Change</button></div>
-          <div class="setting-row"><div><strong>Two-factor authentication</strong><small>Add an extra layer of safety</small></div>{{ '<span class="badge badge-emerald">Enabled</span>'|safe }}</div>
-          <div class="setting-row"><div><strong>Active sessions</strong><small>2 devices signed in</small></div><button class="btn btn-outline btn-sm" type="button">Review</button></div>
+          <div class="setting-row"><div><strong>Password</strong><small>Credentials are stored securely</small></div><span class="badge badge-neutral">Protected</span></div>
+          <div class="setting-row"><div><strong>Two-factor authentication</strong><small>Additional verification is not configured</small></div><span class="badge badge-neutral">Not configured</span></div>
+          <div class="setting-row"><div><strong>Active session</strong><small>You can sign out from the navigation menu</small></div><a class="text-link" href="{{ url_for('auth.logout') }}">Sign out</a></div>
         </div>
       </section>
     </div>
@@ -49,20 +60,26 @@
     <div class="stack">
       <section class="card">
         <div class="card-header"><div><h3>Notifications</h3><p>Choose what you want to hear about</p></div></div>
-        <div class="form-section" style="padding-top: 4px;">
-          <div class="setting-row"><div><strong>Budget alerts</strong><small>When a category crosses 80%</small></div><label class="toggle"><input type="checkbox" checked /><span class="toggle-slider"></span></label></div>
-          <div class="setting-row"><div><strong>Upcoming payments</strong><small>3 days before a bill is due</small></div><label class="toggle"><input type="checkbox" checked /><span class="toggle-slider"></span></label></div>
-          <div class="setting-row"><div><strong>Weekly summary</strong><small>A calm recap every Sunday</small></div><label class="toggle"><input type="checkbox" /><span class="toggle-slider"></span></label></div>
+        <div class="form-section" style="padding-top:4px;">
+          <div class="setting-row"><div><strong>Budget alerts</strong><small>When a category crosses 80%</small></div><label class="toggle"><input id="budgetAlerts" type="checkbox" {{ 'checked' if user_settings.notifications.budget_alerts else '' }} /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><strong>Upcoming payments</strong><small>Before a recurring payment is due</small></div><label class="toggle"><input id="upcomingPayments" type="checkbox" {{ 'checked' if user_settings.notifications.upcoming_payments else '' }} /><span class="toggle-slider"></span></label></div>
+          <div class="setting-row"><div><strong>Weekly summary</strong><small>A calm recap every week</small></div><label class="toggle"><input id="weeklySummary" type="checkbox" {{ 'checked' if user_settings.notifications.weekly_summary else '' }} /><span class="toggle-slider"></span></label></div>
         </div>
       </section>
 
       <section class="card">
         <div class="card-header"><div><h3>Your data</h3><p>You stay in control</p></div></div>
-        <div class="form-section" style="padding-top: 4px;">
-          <div class="setting-row"><div><strong>Export your data</strong><small>Download everything as a CSV file</small></div><button class="btn btn-outline btn-sm" type="button">{{ icon('download', 14) }} Export</button></div>
-          <div class="setting-row"><div><strong>Connected accounts</strong><small>4 accounts linked</small></div><a class="text-link" href="{{ url_for('main.banks') }}">Manage</a></div>
+        <div class="form-section" style="padding-top:4px;">
+          <div class="setting-row"><div><strong>Export your data</strong><small>Download financial records from their pages</small></div><a class="btn btn-outline btn-sm" href="{{ url_for('main.transactions') }}">Transactions</a></div>
+          <div class="setting-row"><div><strong>Connected accounts</strong><small>Manage banks and wallets</small></div><a class="text-link" href="{{ url_for('main.banks') }}">Manage</a></div>
         </div>
       </section>
     </div>
   </div>
+  <p id="settingsToast" class="toast" role="status" aria-live="polite"></p>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/api-client.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/account-settings.js') }}"></script>
 {% endblock %}

@@ -1,206 +1,175 @@
-const budgets = [
-    { id: 1, category: "Food", limit: 12000, spent: 11250, previous: 11900, iconClass: "orange" },
-    { id: 2, category: "Shopping", limit: 8000, spent: 9400, previous: 7200, iconClass: "blue" },
-    { id: 3, category: "Transportation", limit: 5000, spent: 3240, previous: 4100, iconClass: "gray" },
-    { id: 4, category: "Entertainment", limit: 4500, spent: 2870, previous: 5100, iconClass: "purple" },
-    { id: 5, category: "Bills", limit: 11500, spent: 5120, previous: 4900, iconClass: "red" },
-    { id: 6, category: "Healthcare", limit: 3000, spent: 1370, previous: 2200, iconClass: "orange" },
-    { id: 7, category: "Education", limit: 4700, spent: 0, previous: 1800, iconClass: "blue" },
-    { id: 8, category: "Other", limit: 1000, spent: 0, previous: 800, iconClass: "gray" }
-];
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const rows = $("budgetRows");
+  if (!rows) return;
 
-const formatCurrency = (value) => new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0
-}).format(value);
+  const form = $("budgetForm");
+  const modal = $("budgetModal");
+  const status = $("budgetStatus");
+  let budgets = [];
+  let currentPeriod = $("budgetPeriod").value;
 
-const grid = document.getElementById("budget-grid");
-const modal = document.getElementById("budget-modal");
-const form = document.getElementById("budget-form");
-const toast = document.getElementById("toast");
+  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[char]));
 
-function categoryInitial(category) {
-    return category === "Transportation" ? "TR"
-        : category === "Entertainment" ? "EN"
-        : category === "Healthcare" ? "HC"
-        : category.slice(0, 2).toUpperCase();
-}
+  function cents(value) {
+    const match = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(String(value ?? "0"));
+    if (!match) return 0n;
+    const valueCents = BigInt(match[2]) * 100n + BigInt((match[3] || "").padEnd(2, "0"));
+    return match[1] ? -valueCents : valueCents;
+  }
 
-function showToast(message) {
+  function formatMoney(value) {
+    const amount = cents(value);
+    const whole = (amount < 0n ? -amount : amount) / 100n;
+    const digits = whole.toString();
+    const grouped = digits.length <= 3
+      ? digits
+      : `${digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${digits.slice(-3)}`;
+    const decimal = (amount < 0n ? -amount : amount) % 100n;
+    return `${amount < 0n ? "-" : ""}₹${grouped}.${decimal.toString().padStart(2, "0")}`;
+  }
+
+  function decimalString(value) {
+    const negative = value < 0n;
+    const absolute = negative ? -value : value;
+    return `${negative ? "-" : ""}${absolute / 100n}.${(absolute % 100n).toString().padStart(2, "0")}`;
+  }
+
+  function percentage(spent, limit) {
+    const limitCents = cents(limit);
+    return limitCents > 0n
+      ? Number((cents(spent) * 100n + limitCents / 2n) / limitCents)
+      : 0;
+  }
+
+  function setStatus(message, isError = false) {
+    status.textContent = message;
+    status.classList.toggle("error", isError);
+  }
+
+  function showToast(message) {
+    const toast = $("budgetToast");
     toast.textContent = message;
     toast.classList.add("visible");
     clearTimeout(showToast.timer);
     showToast.timer = setTimeout(() => toast.classList.remove("visible"), 2600);
-}
+  }
 
-function getStatus(percent) {
-    if (percent > 100) return "danger";
-    if (percent >= 80) return "warning";
-    return "good";
-}
+  function render() {
+    rows.innerHTML = budgets.length ? budgets.map((budget) => {
+      const percent = percentage(budget.spent, budget.monthly_limit);
+      const remaining = cents(budget.monthly_limit) - cents(budget.spent);
+      return `
+        <div class="budget-row" data-budget-id="${escapeHtml(budget.id)}">
+          <div class="budget-head">
+            <span class="tx-icon emerald">${escapeHtml((budget.category || "?").slice(0, 1).toUpperCase())}</span>
+            <strong>${escapeHtml(budget.category)}</strong>
+            <span class="amount">${formatMoney(budget.spent)} <span class="muted">/ ${formatMoney(budget.monthly_limit)}</span></span>
+          </div>
+          <div class="progress" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
+            <span class="progress-fill progress-emerald" style="width:${Math.min(percent, 100)}%"></span>
+          </div>
+          <div class="budget-meta">
+            <span>${percent}% used · ${formatMoney(decimalString(remaining))} ${remaining < 0n ? "over" : "left"}</span>
+            <span><button class="text-link" type="button" data-budget-edit="${escapeHtml(budget.id)}">Edit</button>
+            <button class="text-link" type="button" data-budget-delete="${escapeHtml(budget.id)}">Delete</button></span>
+          </div>
+        </div>`;
+    }).join("") : '<p class="empty-state">No budgets for this month yet. Set a limit to start tracking.</p>';
 
-function renderBudgets() {
-    grid.innerHTML = budgets.length ? budgets.map((budget) => {
-        const rawPercent = budget.limit ? (budget.spent / budget.limit) * 100 : 0;
-        const percent = Math.round(rawPercent);
-        const status = getStatus(rawPercent);
-        const remaining = budget.limit - budget.spent;
-        const statusLabel = status === "danger" ? "Exceeded" : status === "warning" ? "Near limit" : "On track";
-        const previousChange = budget.previous
-            ? Math.round(((budget.spent - budget.previous) / budget.previous) * 100)
-            : 0;
-
-        return `
-            <article class="budget-card" data-budget-id="${budget.id}">
-                <div class="budget-heading">
-                    <div class="category-icon ${budget.iconClass}">${categoryInitial(budget.category)}</div>
-                    <div class="budget-title">
-                        <strong>${budget.category}</strong>
-                        <span>${percent}% of monthly limit</span>
-                    </div>
-                    <div class="budget-menu">
-                        <button class="icon-button budget-menu-toggle" type="button" aria-label="Actions for ${budget.category}" aria-expanded="false">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
-                        </button>
-                        <div class="card-menu" hidden>
-                            <button type="button" data-action="edit">Edit budget</button>
-                            <button type="button" data-action="delete" class="danger">Delete budget</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="budget-values">
-                    <strong>${formatCurrency(budget.spent)}</strong>
-                    <span>of ${formatCurrency(budget.limit)}</span>
-                </div>
-                <div class="budget-progress ${status === "good" ? "" : status}" aria-label="${budget.category} ${percent}% used">
-                    <span style="width:${Math.min(percent, 100)}%"></span>
-                </div>
-                <div class="budget-meta">
-                    <span class="budget-status ${status === "good" ? "" : status}">${statusLabel}</span>
-                    <span>${previousChange > 0 ? "+" : ""}${previousChange}% vs previous month</span>
-                </div>
-                <div class="budget-footer">
-                    <span>${remaining >= 0 ? "Remaining" : "Over budget"}</span>
-                    <strong class="${remaining < 0 ? "danger" : ""}">${formatCurrency(Math.abs(remaining))}</strong>
-                </div>
-            </article>
-        `;
-    }).join("") : `
-        <article class="budget-card" style="grid-column:1/-1;min-height:11rem;display:grid;place-items:center;text-align:center;">
-            <div><strong>No category budgets yet</strong><p style="color:#929e96;font-size:.78rem;">Create a budget to set a monthly spending limit.</p></div>
-        </article>
-    `;
-
-    const totalLimit = budgets.reduce((sum, budget) => sum + budget.limit, 0);
-    const totalSpent = budgets.reduce((sum, budget) => sum + budget.spent, 0);
+    const totalLimit = budgets.reduce((sum, item) => sum + cents(item.monthly_limit), 0n);
+    const totalSpent = budgets.reduce((sum, item) => sum + cents(item.spent), 0n);
     const remaining = totalLimit - totalSpent;
-    const percent = totalLimit ? Math.round((totalSpent / totalLimit) * 100) : 0;
-    const status = getStatus(percent);
+    const used = totalLimit > 0n
+      ? Number((totalSpent * 100n + totalLimit / 2n) / totalLimit)
+      : 0;
+    const withinLimit = budgets.filter((item) => cents(item.spent) <= cents(item.monthly_limit)).length;
 
-    document.getElementById("total-budget").textContent = formatCurrency(totalLimit);
-    document.getElementById("total-spent").textContent = formatCurrency(totalSpent);
-    document.getElementById("total-remaining").textContent = formatCurrency(Math.max(remaining, 0));
-    document.getElementById("usage-percent").textContent = `${percent}%`;
-    document.getElementById("hero-progress-bar").style.width = `${Math.min(percent, 100)}%`;
-    document.getElementById("hero-progress-bar").parentElement.className =
-        `hero-progress ${status === "good" ? "" : status}`;
-    document.getElementById("usage-label").textContent =
-        remaining < 0 ? "Over budget" : status === "warning" ? "Approaching limit" : "On track";
-    document.getElementById("usage-label").className =
-        `usage-label ${remaining < 0 ? "danger" : status === "good" ? "" : status}`;
-}
+    $("totalBudget").textContent = formatMoney(decimalString(totalLimit));
+    $("totalSpent").textContent = formatMoney(decimalString(totalSpent));
+    $("totalRemaining").textContent = formatMoney(decimalString(remaining));
+    $("budgetCount").textContent = `Across ${budgets.length} categories`;
+    $("budgetUsage").textContent = `${used}% of your plan used`;
+    $("withinLimit").textContent = `${withinLimit} of ${budgets.length} within limit`;
+    $("trackedCategories").textContent = String(budgets.length);
+    $("budgetHealthBadge").textContent = budgets.length && withinLimit === budgets.length ? "Good" : budgets.length ? "Review" : "—";
+    $("budgetHealthBadge").className = `badge ${budgets.length && withinLimit === budgets.length ? "badge-emerald" : "badge-neutral"}`;
+    $("budgetPeriodLabel").textContent = currentPeriod;
+  }
 
-function openModal(budget = null) {
+  async function load(period = currentPeriod) {
+    currentPeriod = period;
+    const result = await window.RupeevoApi.get(`/api/budgets?period=${encodeURIComponent(period)}`);
+    budgets = result.budgets || [];
+    render();
+  }
+
+  function openModal(budget = null) {
     form.reset();
-    document.getElementById("budget-id").value = budget?.id || "";
-    document.getElementById("budget-modal-eyebrow").textContent = budget ? "EDIT LIMIT" : "MONTHLY LIMIT";
-    document.getElementById("budget-modal-title").textContent = budget ? "Edit budget" : "Create budget";
-    document.getElementById("save-budget").textContent = budget ? "Save changes" : "Create budget";
-    if (budget) {
-        document.getElementById("budget-category").value = budget.category;
-        document.getElementById("budget-limit").value = budget.limit;
-        document.getElementById("budget-spent").value = budget.spent;
-    }
+    $("budgetId").value = budget ? budget.id : "";
+    $("budgetCategory").value = budget ? budget.category : "";
+    $("budgetPeriod").value = budget ? budget.period : currentPeriod;
+    $("budgetLimit").value = budget ? budget.monthly_limit : "";
+    $("budgetModalTitle").textContent = budget ? "Edit budget" : "Set a budget";
+    $("saveBudget").textContent = budget ? "Save changes" : "Save budget";
     modal.hidden = false;
-    document.body.style.overflow = "hidden";
-}
+    $("budgetCategory").focus();
+  }
 
-function closeModal() {
+  function closeModal() {
     modal.hidden = true;
-    document.body.style.overflow = "";
-}
+  }
 
-document.getElementById("open-budget").addEventListener("click", () => openModal());
-
-form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const id = Number(document.getElementById("budget-id").value);
-    const category = document.getElementById("budget-category").value;
-    const limit = Number(document.getElementById("budget-limit").value);
-    const spent = Number(document.getElementById("budget-spent").value || 0);
-
-    if (id) {
-        const budget = budgets.find((item) => item.id === id);
-        Object.assign(budget, { category, limit, spent });
-        showToast("Budget updated");
-    } else {
-        if (budgets.some((budget) => budget.category === category)) {
-            showToast("A budget already exists for this category");
-            return;
-        }
-        budgets.push({
-            id: Date.now(),
-            category,
-            limit,
-            spent,
-            previous: spent,
-            iconClass: "gray"
-        });
-        showToast("Budget created");
-    }
-    renderBudgets();
-    closeModal();
-});
-
-grid.addEventListener("click", (event) => {
-    const card = event.target.closest(".budget-card");
-    if (!card) return;
-    const budget = budgets.find((item) => item.id === Number(card.dataset.budgetId));
-    if (!budget) return;
-
-    const toggle = event.target.closest(".budget-menu-toggle");
-    if (toggle) {
-        const menu = card.querySelector(".card-menu");
-        const willOpen = menu.hidden;
-        document.querySelectorAll(".card-menu").forEach((item) => item.hidden = true);
-        document.querySelectorAll(".budget-menu-toggle").forEach((item) => item.setAttribute("aria-expanded", "false"));
-        menu.hidden = !willOpen;
-        toggle.setAttribute("aria-expanded", String(willOpen));
-        return;
-    }
-
-    const action = event.target.closest("[data-action]");
-    if (!action) return;
-    document.querySelectorAll(".card-menu").forEach((item) => item.hidden = true);
-    if (action.dataset.action === "edit") openModal(budget);
-    if (action.dataset.action === "delete" && confirm(`Delete the ${budget.category} budget?`)) {
-        budgets.splice(budgets.findIndex((item) => item.id === budget.id), 1);
-        renderBudgets();
-        showToast("Budget deleted");
-    }
-});
-
-document.querySelectorAll(".modal-close").forEach((button) => {
+  $("openBudgetModal").addEventListener("click", () => openModal());
+  document.querySelectorAll("[data-close-budget]").forEach((button) => {
     button.addEventListener("click", closeModal);
-});
-
-modal.addEventListener("mousedown", (event) => {
-    if (event.target === modal) closeModal();
-});
-
-document.addEventListener("keydown", (event) => {
+  });
+  document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !modal.hidden) closeModal();
-});
+  });
 
-renderBudgets();
+  rows.addEventListener("click", async (event) => {
+    const edit = event.target.closest("[data-budget-edit]");
+    if (edit) {
+      const budget = budgets.find((item) => String(item.id) === edit.dataset.budgetEdit);
+      if (budget) openModal(budget);
+      return;
+    }
+    const remove = event.target.closest("[data-budget-delete]");
+    if (remove) {
+      const budget = budgets.find((item) => String(item.id) === remove.dataset.budgetDelete);
+      if (!budget || !window.confirm(`Delete the ${budget.category} budget?`)) return;
+      try {
+        await window.RupeevoApi.del(`/api/budgets/${budget.id}`);
+        await load();
+        showToast("Budget deleted");
+      } catch (_error) {
+        setStatus("The budget could not be deleted. Please try again.", true);
+      }
+    }
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const id = $("budgetId").value;
+    const payload = {
+      category: $("budgetCategory").value.trim(),
+      period: $("budgetPeriod").value,
+      monthly_limit: $("budgetLimit").value,
+    };
+    try {
+      if (id) await window.RupeevoApi.put(`/api/budgets/${id}`, payload);
+      else await window.RupeevoApi.post("/api/budgets", payload);
+      await load(payload.period);
+      closeModal();
+      setStatus("");
+      showToast(id ? "Budget updated" : "Budget created");
+    } catch (_error) {
+      setStatus("The budget could not be saved. Check the category and amount, then try again.", true);
+    }
+  });
+
+  load().catch(() => setStatus("Budgets could not be loaded. Please try again later.", true));
+})();

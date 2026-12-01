@@ -2,8 +2,8 @@
 {% from "_macros.html" import icon, progress %}
 
 {% block content %}
-  {% set total_limit = sample.budgets|sum(attribute='limit') %}
-  {% set total_spent = sample.budgets|sum(attribute='spent') %}
+  {% set total_limit = budgets|sum(attribute='monthly_limit') %}
+  {% set total_spent = budgets|sum(attribute='spent') %}
 
   <div class="page-header">
     <div>
@@ -11,29 +11,30 @@
       <p>Plan your month, then spend with confidence</p>
     </div>
     <div class="page-actions">
-      <button class="btn btn-outline btn-sm" type="button">{{ icon('calendar', 15) }} November 2026</button>
-      <button class="btn btn-sm" type="button">{{ icon('plus', 15) }} Set new budget</button>
+      <span class="btn btn-outline btn-sm">{{ icon('calendar', 15) }} <span id="budgetPeriodLabel">{{ budget_period }}</span></span>
+      <button id="openBudgetModal" class="btn btn-sm" type="button">{{ icon('plus', 15) }} Set new budget</button>
     </div>
   </div>
+  <p id="budgetStatus" class="muted" role="status" aria-live="polite"></p>
 
   <div class="stats-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
     <div class="stat-card">
       <div class="stat-top"><span class="stat-icon">{{ icon('pie', 20) }}</span></div>
       <p class="stat-label">Total budget</p>
-      <p class="stat-value">{{ total_limit|inr }}</p>
-      <p class="stat-note">Across {{ sample.budgets|length }} categories</p>
+      <p id="totalBudget" class="stat-value">{{ total_limit|inr }}</p>
+      <p id="budgetCount" class="stat-note">Across {{ budgets|length }} categories</p>
     </div>
     <div class="stat-card">
       <div class="stat-top"><span class="stat-icon stat-icon-amber">{{ icon('bag', 20) }}</span></div>
       <p class="stat-label">Spent so far</p>
-      <p class="stat-value">{{ total_spent|inr }}</p>
-      <p class="stat-note">{{ total_spent|percent(total_limit) }}% of your plan used</p>
+      <p id="totalSpent" class="stat-value">{{ total_spent|inr }}</p>
+      <p id="budgetUsage" class="stat-note">{{ total_spent|percent(total_limit) }}% of your plan used</p>
     </div>
     <div class="stat-card">
       <div class="stat-top"><span class="stat-icon stat-icon-violet">{{ icon('shield', 20) }}</span></div>
       <p class="stat-label">Remaining</p>
-      <p class="stat-value">{{ (total_limit - total_spent)|inr }}</p>
-      <p class="stat-note">Safe to spend this month</p>
+      <p id="totalRemaining" class="stat-value">{{ (total_limit - total_spent)|inr }}</p>
+      <p class="stat-note">Across your active budgets</p>
     </div>
   </div>
 
@@ -41,42 +42,39 @@
     <section class="card">
       <div class="card-header">
         <div><h3>Category budgets</h3><p>Track each envelope at a glance</p></div>
-        <button class="btn btn-ghost btn-sm" type="button">{{ icon('filter', 16) }}</button>
       </div>
-      <div class="card-body" style="padding-top: 4px;">
-        {% for item in sample.budgets %}
-        {% set pct = item.spent|percent(item.limit) %}
-        <div class="budget-row">
-          <div class="budget-head">
-            <span class="tx-icon {{ item.color }}">{{ icon(item.icon, 16) }}</span>
-            <strong>{{ item.category }}</strong>
-            <span class="amount">{{ item.spent|inr }} <span class="muted">/ {{ item.limit|inr }}</span></span>
+      <div id="budgetRows" class="card-body" style="padding-top: 4px;">
+        {% for item in budgets %}
+          {% set pct = item.spent|percent(item.monthly_limit) %}
+          <div class="budget-row" data-budget-id="{{ item.id }}">
+            <div class="budget-head">
+              <span class="tx-icon emerald">{{ icon('pie', 16) }}</span>
+              <strong>{{ item.category }}</strong>
+              <span class="amount">{{ item.spent|inr }} <span class="muted">/ {{ item.monthly_limit|inr }}</span></span>
+            </div>
+            {{ progress(item.spent, item.monthly_limit, 'emerald') }}
+            <div class="budget-meta">
+              <span>{{ pct }}% used · {{ (item.monthly_limit - item.spent)|inr }} left</span>
+              <button class="text-link" type="button" data-budget-edit="{{ item.id }}" style="border:0;background:none;cursor:pointer;">Edit</button>
+            </div>
           </div>
-          {{ progress(item.spent, item.limit, item.color) }}
-          <div class="budget-meta">
-            <span>{{ pct }}% used · {{ (item.limit - item.spent)|inr }} left</span>
-            <button class="text-link" type="button" style="border:0;background:none;cursor:pointer;">Edit</button>
-          </div>
-        </div>
+        {% else %}
+          <p class="empty-state">No budgets for this month yet. Set a limit to start tracking.</p>
         {% endfor %}
       </div>
     </section>
 
     <div class="stack">
       <section class="card">
-        <div class="card-header"><div><h3>Budget health</h3><p>How your month is shaping up</p></div></div>
+        <div class="card-header"><div><h3>Budget health</h3><p>Based on your saved limits and expenses</p></div></div>
         <div class="card-body" style="padding-top: 4px;">
           <div class="setting-row">
-            <div><strong>On track categories</strong><small>4 of 5 are within plan</small></div>
-            <span class="badge badge-emerald">Good</span>
+            <div><strong>Budgets within limit</strong><small id="withinLimit">No budgets yet</small></div>
+            <span id="budgetHealthBadge" class="badge badge-neutral">—</span>
           </div>
           <div class="setting-row">
-            <div><strong>Closest to limit</strong><small>Entertainment · 83% used</small></div>
-            <span class="badge badge-warning">Watch</span>
-          </div>
-          <div class="setting-row">
-            <div><strong>Daily spend allowance</strong><small>For the remaining 9 days</small></div>
-            <span class="strong">{{ 9280|inr }}</span>
+            <div><strong>Categories tracked</strong><small>For {{ budget_period }}</small></div>
+            <span id="trackedCategories" class="strong">{{ budgets|length }}</span>
           </div>
         </div>
       </section>
@@ -86,13 +84,47 @@
         <div class="card-body">
           <div class="insight-card insight-info" style="padding: 0; border: 0; box-shadow: none;">
             <span class="insight-icon">{{ icon('sparkles', 19) }}</span>
-            <div>
-              <h3>Round up your spending</h3>
-              <p>Moving small leftover amounts into savings each week could add roughly ₹3,200 to your emergency fund this year.</p>
-            </div>
+            <div><h3>Keep your plan current</h3><p>Budget progress is calculated from your active expenses for this month.</p></div>
           </div>
         </div>
       </section>
     </div>
   </div>
+
+  <div id="budgetModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle" hidden>
+    <div class="modal-backdrop" data-close-budget></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div><p class="eyebrow">MONTHLY LIMIT</p><h2 id="budgetModalTitle">Set a budget</h2></div>
+        <button class="icon-button" type="button" data-close-budget aria-label="Close">×</button>
+      </div>
+      <form id="budgetForm" class="form-section">
+        <input id="budgetId" type="hidden" />
+        <div class="form-grid">
+          <div class="field field-full">
+            <label for="budgetCategory">Category</label>
+            <input id="budgetCategory" class="form-control" maxlength="100" required />
+          </div>
+          <div class="field">
+            <label for="budgetPeriod">Month</label>
+            <input id="budgetPeriod" class="form-control" type="month" value="{{ budget_period }}" required />
+          </div>
+          <div class="field">
+            <label for="budgetLimit">Monthly limit</label>
+            <input id="budgetLimit" class="form-control" type="number" min="0.01" step="0.01" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-outline btn-sm" type="button" data-close-budget>Cancel</button>
+          <button id="saveBudget" class="btn btn-sm" type="submit">Save budget</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <p id="budgetToast" class="toast" role="status" aria-live="polite"></p>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/api-client.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/budgets.js') }}"></script>
 {% endblock %}

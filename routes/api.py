@@ -8,7 +8,7 @@ from flask_wtf.csrf import CSRFError, generate_csrf
 from mysql.connector import Error as MySQLError
 
 from config.database import get_connection
-from services import finance_service
+from services import finance_service, support_service
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -381,3 +381,204 @@ def cash_entries():
             }
         )
     return _json_response({"entries": entries})
+
+
+@api_bp.get("/budgets")
+def budgets():
+    period = request.args.get("period")
+    return _json_response(
+        {"budgets": support_service.list_budgets(session["user_id"], period)}
+    )
+
+
+@api_bp.post("/budgets")
+def create_budget():
+    data = _json_body()
+    budget_id = support_service.create_budget(
+        session["user_id"],
+        category=data.get("category"),
+        period=data.get("period"),
+        monthly_limit=data.get("monthly_limit"),
+    )
+    return _json_response(
+        {"budget": support_service.get_budget(session["user_id"], budget_id)}, 201
+    )
+
+
+@api_bp.put("/budgets/<int:budget_id>")
+def update_budget(budget_id):
+    data = _json_body()
+    existing = support_service.get_budget(session["user_id"], budget_id)
+    budget = support_service.update_budget(
+        session["user_id"],
+        budget_id,
+        category=data.get("category", existing["category"]),
+        period=data.get("period", existing["period"]),
+        monthly_limit=data.get("monthly_limit", existing["monthly_limit"]),
+    )
+    return _json_response({"budget": budget})
+
+
+@api_bp.delete("/budgets/<int:budget_id>")
+def delete_budget(budget_id):
+    support_service.delete_budget(session["user_id"], budget_id)
+    return _json_response({"deleted": True, "budget_id": budget_id})
+
+
+@api_bp.get("/goals")
+def goals():
+    user_id = session["user_id"]
+    return _json_response(
+        {
+            "goals": support_service.list_goals(user_id),
+            "contributions": support_service.list_goal_contributions(user_id),
+        }
+    )
+
+
+@api_bp.post("/goals")
+def create_goal():
+    data = _json_body()
+    goal_id = support_service.create_goal(
+        session["user_id"],
+        name=data.get("name"),
+        target_amount=data.get("target_amount"),
+        deadline=data.get("deadline"),
+        icon=data.get("icon"),
+        color=data.get("color"),
+    )
+    return _json_response(
+        {"goal": support_service.get_goal(session["user_id"], goal_id)}, 201
+    )
+
+
+@api_bp.put("/goals/<int:goal_id>")
+def update_goal(goal_id):
+    data = _json_body()
+    existing = support_service.get_goal(session["user_id"], goal_id)
+    goal = support_service.update_goal(
+        session["user_id"],
+        goal_id,
+        name=data.get("name", existing["name"]),
+        target_amount=data.get("target_amount", existing["target_amount"]),
+        deadline=data.get("deadline", existing["deadline"]),
+        icon=data.get("icon", existing["icon"]),
+        color=data.get("color", existing["color"]),
+    )
+    return _json_response({"goal": goal})
+
+
+@api_bp.delete("/goals/<int:goal_id>")
+def delete_goal(goal_id):
+    support_service.delete_goal(session["user_id"], goal_id)
+    return _json_response({"deleted": True, "goal_id": goal_id})
+
+
+@api_bp.post("/goals/<int:goal_id>/contributions")
+def add_goal_contribution(goal_id):
+    data = _json_body()
+    contribution_id = support_service.add_goal_contribution(
+        session["user_id"],
+        goal_id,
+        amount=data.get("amount"),
+        contribution_date=data.get("contribution_date"),
+        notes=data.get("notes"),
+    )
+    return _json_response(
+        {
+            "contribution_id": contribution_id,
+            "goal": support_service.get_goal(session["user_id"], goal_id),
+        },
+        201,
+    )
+
+
+@api_bp.get("/recurring")
+def recurring():
+    return _json_response(
+        {"recurring": support_service.list_recurring(session["user_id"])}
+    )
+
+
+@api_bp.post("/recurring")
+def create_recurring():
+    data = _json_body()
+    recurring_id = support_service.create_recurring(
+        session["user_id"],
+        name=data.get("name"),
+        category=data.get("category"),
+        amount=data.get("amount"),
+        frequency=data.get("frequency"),
+        next_due=data.get("next_due"),
+        payment_method=data.get("payment_method"),
+        auto_pay=data.get("auto_pay", False),
+        icon=data.get("icon"),
+    )
+    return _json_response(
+        {"recurring": support_service.get_recurring(session["user_id"], recurring_id)},
+        201,
+    )
+
+
+@api_bp.put("/recurring/<int:recurring_id>")
+def update_recurring(recurring_id):
+    data = _json_body()
+    existing = support_service.get_recurring(session["user_id"], recurring_id)
+    recurring_payment = support_service.update_recurring(
+        session["user_id"],
+        recurring_id,
+        name=data.get("name", existing["name"]),
+        category=data.get("category", existing["category"]),
+        amount=data.get("amount", existing["amount"]),
+        frequency=data.get("frequency", existing["frequency"]),
+        next_due=data.get("next_due", existing["next_due"]),
+        payment_method=data.get("payment_method", existing["payment_method"]),
+        auto_pay=data.get("auto_pay", bool(existing["auto_pay"])),
+        icon=data.get("icon", existing["icon"]),
+        status=existing["status"],
+    )
+    return _json_response({"recurring": recurring_payment})
+
+
+@api_bp.delete("/recurring/<int:recurring_id>")
+def delete_recurring(recurring_id):
+    support_service.delete_recurring(session["user_id"], recurring_id)
+    return _json_response({"deleted": True, "recurring_id": recurring_id})
+
+
+@api_bp.post("/recurring/<int:recurring_id>/mark-paid")
+def mark_recurring_paid(recurring_id):
+    data = _json_body()
+    return _json_response(
+        support_service.mark_recurring_paid(
+            session["user_id"], recurring_id, account_id=data.get("account_id")
+        )
+    )
+
+
+@api_bp.get("/profile")
+def profile():
+    return _json_response(
+        {"profile": support_service.get_profile(session["user_id"])}
+    )
+
+
+@api_bp.put("/profile")
+def update_profile():
+    return _json_response(
+        {"profile": support_service.update_profile(session["user_id"], _json_body())}
+    )
+
+
+@api_bp.get("/settings")
+def settings():
+    return _json_response(
+        {"settings": support_service.get_settings(session["user_id"])}
+    )
+
+
+@api_bp.put("/settings")
+def update_settings():
+    return _json_response(
+        {"settings": support_service.update_settings(session["user_id"], _json_body())}
+    )

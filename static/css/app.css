@@ -1469,6 +1469,36 @@
 
 /* ---------- Modal dialogs ---------- */
 
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 18px;
+}
+
+.toast {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 200;
+  max-width: 22rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.65rem;
+  background: #20382b;
+  color: #fff;
+  box-shadow: 0 0.8rem 2rem rgba(21, 39, 30, 0.18);
+  font-size: 0.78rem;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(0.75rem);
+  transition: 180ms ease;
+}
+
+.toast.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .modal {
   position: fixed;
   inset: 0;

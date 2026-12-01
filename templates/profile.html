@@ -2,68 +2,61 @@
 {% from "_macros.html" import icon, badge %}
 
 {% block content %}
-  <section class="card profile-header" style="margin-bottom: 18px;">
-    <span class="avatar avatar-emerald">{{ sample.user.initials }}</span>
+  <section class="card profile-header" style="margin-bottom:18px;">
+    <span class="avatar avatar-emerald">{{ profile.full_name.split()[0][:1] }}{{ profile.full_name.split()[-1][:1] if profile.full_name.split()|length > 1 else '' }}</span>
     <div>
-      <h2>{{ sample.user.name }}</h2>
-      <p class="muted">{{ sample.user.email }}</p>
-      <p class="small muted" style="margin-top: 6px;">Member since {{ sample.user.member_since }}</p>
+      <h2 id="profileDisplayName">{{ profile.full_name }}</h2>
+      <p class="muted">{{ profile.email }}</p>
+      <p class="small muted" style="margin-top:6px;">Member since {{ profile.created_at.strftime('%B %Y') }}</p>
     </div>
-    <div style="margin-left: auto; display: flex; gap: 8px;">
-      <span class="badge badge-emerald">{{ icon('shield', 12) }} Verified</span>
-      <button class="btn btn-outline btn-sm" type="button">Edit profile</button>
+    <div style="margin-left:auto;display:flex;gap:8px;">
+      <span class="badge badge-emerald">{{ icon('shield', 12) }} Account</span>
+      <button id="editProfile" class="btn btn-outline btn-sm" type="button">Edit profile</button>
     </div>
   </section>
+  <p id="profileStatus" class="muted" role="status" aria-live="polite"></p>
 
   <div class="two-column">
     <section class="card">
       <div class="card-header"><div><h3>Personal information</h3><p>Details linked to your account</p></div></div>
-      <div class="form-section">
+      <form id="profileForm" class="form-section">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
         <div class="form-grid">
-          <div class="field">
-            <label for="full-name">Full name</label>
-            <input id="full-name" class="form-control" value="{{ sample.user.name }}" />
-          </div>
-          <div class="field">
-            <label for="email">Email address</label>
-            <input id="email" class="form-control" value="{{ sample.user.email }}" type="email" />
-          </div>
-          <div class="field">
-            <label for="phone">Phone number</label>
-            <input id="phone" class="form-control" value="+91 98765 43210" />
-          </div>
-          <div class="field">
-            <label for="city">City</label>
-            <input id="city" class="form-control" value="Bengaluru, India" />
-          </div>
-          <div class="field field-full">
-            <label for="bio">Short bio</label>
-            <textarea id="bio" class="form-control" rows="3">Building better money habits, one rupee at a time.</textarea>
-          </div>
+          <div class="field"><label for="profileFullName">Full name</label><input id="profileFullName" class="form-control" value="{{ profile.full_name }}" readonly /></div>
+          <div class="field"><label for="profileEmail">Email address</label><input id="profileEmail" class="form-control" value="{{ profile.email }}" type="email" readonly /></div>
+          <div class="field"><label for="profileMobile">Phone number</label><input id="profileMobile" class="form-control" value="{{ profile.mobile or '' }}" maxlength="20" disabled /></div>
+          <div class="field"><label for="profileCity">City</label><input id="profileCity" class="form-control" value="{{ profile.city or '' }}" maxlength="100" disabled /></div>
+          <div class="field field-full"><label for="profileBio">Short bio</label><textarea id="profileBio" class="form-control" rows="3" maxlength="500" disabled>{{ profile.bio or '' }}</textarea></div>
         </div>
-        <button class="btn btn-sm" type="button">Save changes</button>
-      </div>
+        <div id="profileFormActions" class="modal-actions" hidden>
+          <button id="cancelProfile" class="btn btn-outline btn-sm" type="button">Cancel</button>
+          <button class="btn btn-sm" type="submit">Save changes</button>
+        </div>
+      </form>
     </section>
 
     <div class="stack">
       <section class="card">
         <div class="card-header"><div><h3>Account overview</h3><p>Your Rupeevo snapshot</p></div></div>
-        <div class="card-body" style="padding-top: 4px;">
-          <div class="setting-row"><div><strong>Linked accounts</strong><small>Banks and wallets</small></div><span class="strong">4</span></div>
-          <div class="setting-row"><div><strong>Tracked transactions</strong><small>This month</small></div><span class="strong">{{ sample.transactions|length }}</span></div>
-          <div class="setting-row"><div><strong>Active goals</strong><small>Savings milestones</small></div><span class="strong">{{ sample.goals|length }}</span></div>
-          <div class="setting-row"><div><strong>Member since</strong><small>Playing the long game</small></div><span class="strong">{{ sample.user.member_since }}</span></div>
+        <div class="card-body" style="padding-top:4px;">
+          <div class="setting-row"><div><strong>Linked accounts</strong><small>Banks and wallets</small></div><span class="strong">{{ linked_account_count }}</span></div>
+          <div class="setting-row"><div><strong>Active goals</strong><small>Savings milestones</small></div><span class="strong">{{ active_goal_count }}</span></div>
+          <div class="setting-row"><div><strong>Member since</strong><small>Playing the long game</small></div><span class="strong">{{ profile.created_at.strftime('%b %Y') }}</span></div>
         </div>
       </section>
-
       <section class="card">
-        <div class="card-header"><div><h3>Recent activity</h3><p>What changed lately</p></div></div>
-        <div class="card-body" style="padding-top: 4px;">
-          <div class="setting-row"><div><strong>Account verified</strong><small>12 Nov 2026</small></div>{{ badge('Done', 'emerald') }}</div>
-          <div class="setting-row"><div><strong>Goal created · Japan Trip</strong><small>08 Nov 2026</small></div>{{ badge('Done', 'neutral') }}</div>
-          <div class="setting-row"><div><strong>HDFC Bank linked</strong><small>02 Nov 2026</small></div>{{ badge('Done', 'neutral') }}</div>
+        <div class="card-header"><div><h3>Profile information</h3><p>Stored securely with your account</p></div></div>
+        <div class="card-body" style="padding-top:4px;">
+          <div class="setting-row"><div><strong>Account email</strong><small>{{ profile.email }}</small></div>{{ badge('On file', 'emerald') }}</div>
+          <div class="setting-row"><div><strong>Mobile number</strong><small id="profileMobileSummary">{{ profile.mobile or 'Not added' }}</small></div></div>
         </div>
       </section>
     </div>
   </div>
+  <p id="profileToast" class="toast" role="status" aria-live="polite"></p>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/api-client.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/account-settings.js') }}"></script>
 {% endblock %}

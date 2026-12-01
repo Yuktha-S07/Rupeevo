@@ -1,69 +1,113 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, badge, progress %}
+{% from "_macros.html" import icon, progress %}
 
 {% block content %}
   <div class="page-header">
-    <div>
-      <h1>Savings Goals</h1>
-      <p>Give your savings a purpose and watch them grow</p>
-    </div>
+    <div><h1>Savings Goals</h1><p>Give your savings a purpose and watch them grow</p></div>
     <div class="page-actions">
-      <button class="btn btn-sm" type="button">{{ icon('plus', 15) }} New goal</button>
+      <button id="openGoal" class="btn btn-sm" type="button">{{ icon('plus', 15) }} New goal</button>
     </div>
   </div>
+  <p id="goalStatus" class="muted" role="status" aria-live="polite"></p>
 
-  <div class="goal-grid">
-    {% if not sample.goals %}
-    <div class="empty-state" style="grid-column:1/-1;">
-      <strong>No savings goals yet</strong>
-      <p class="muted">Create a goal to start tracking your savings.</p>
-    </div>
-    {% endif %}
-    {% for goal in sample.goals %}
-    {% set pct = goal.saved|percent(goal.target) %}
-    <article class="goal-card">
-      <div class="goal-top">
-        <span class="tx-icon {{ goal.color }}">{{ icon(goal.icon, 19) }}</span>
-        <div class="goal-ring" style="--pct: {{ pct }};"><span>{{ pct }}%</span></div>
-      </div>
-      <h3>{{ goal.name }}</h3>
-      <p class="goal-amount">{{ goal.saved|inr }}</p>
-      <p class="small muted">of {{ goal.target|inr }} target</p>
-      <div style="margin: 16px 0 6px;">{{ progress(goal.saved, goal.target, goal.color) }}</div>
-      <div class="budget-meta"><span>{{ (goal.target - goal.saved)|inr }} to go</span><span>{{ pct }}% complete</span></div>
-      <p class="goal-deadline">{{ icon('calendar', 13) }} Target {{ goal.deadline }}</p>
-      <div style="display: flex; gap: 8px; margin-top: 18px;">
-        <button class="btn btn-sm" type="button" style="flex:1;">{{ icon('plus', 14) }} Add money</button>
-        <button class="btn btn-outline btn-sm" type="button">Details</button>
-      </div>
-    </article>
+  <div class="stats-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+    <div class="stat-card"><p class="stat-label">Total saved</p><p id="totalSaved" class="stat-value">{{ goals|sum(attribute='saved_amount')|inr }}</p><p class="stat-note">Across your goals</p></div>
+    <div class="stat-card"><p class="stat-label">Total target</p><p id="totalTarget" class="stat-value">{{ goals|sum(attribute='target_amount')|inr }}</p><p class="stat-note">Your combined goal amount</p></div>
+    <div class="stat-card"><p class="stat-label">Completed goals</p><p id="completedGoals" class="stat-value">{{ goals|selectattr('status', 'equalto', 'completed')|list|length }}</p><p class="stat-note">Based on saved contributions</p></div>
+  </div>
+
+  <div id="goalGrid" class="goal-grid">
+    {% for goal in goals %}
+      {% set pct = goal.saved_amount|percent(goal.target_amount) %}
+      <article class="goal-card" data-goal-id="{{ goal.id }}">
+        <div class="goal-top">
+          <span class="tx-icon {{ goal.color or 'emerald' }}">{{ icon(goal.icon or 'target', 19) }}</span>
+          <div class="goal-ring" style="--pct: {{ [pct, 100]|min }};"><span>{{ pct }}%</span></div>
+        </div>
+        <h3>{{ goal.name }}</h3>
+        <p class="goal-amount">{{ goal.saved_amount|inr }}</p>
+        <p class="small muted">of {{ goal.target_amount|inr }} target</p>
+        <div style="margin: 16px 0 6px;">{{ progress(goal.saved_amount, goal.target_amount, goal.color or 'emerald') }}</div>
+        <div class="budget-meta"><span>{{ [(goal.target_amount - goal.saved_amount), 0]|max|inr }} to go</span><span>{{ pct }}% complete</span></div>
+        <p class="goal-deadline">{{ icon('calendar', 13) }} {{ 'Target ' ~ goal.deadline if goal.deadline else 'No deadline set' }}</p>
+        <div style="display:flex;gap:8px;margin-top:18px;">
+          {% if goal.status != 'completed' %}<button class="btn btn-sm" type="button" data-goal-action="contribute" style="flex:1;">{{ icon('plus', 14) }} Add money</button>{% endif %}
+          <button class="btn btn-outline btn-sm" type="button" data-goal-action="details">Details</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-goal-action="edit">Edit</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-goal-action="delete" aria-label="Delete {{ goal.name }}">Delete</button>
+        </div>
+      </article>
+    {% else %}
+      <div class="empty-state" style="grid-column:1/-1;"><strong>No savings goals yet</strong><p class="muted">Create a goal to start tracking your savings.</p></div>
     {% endfor %}
   </div>
 
-  <div class="two-column" style="margin-top: 18px;">
+  <div class="two-column" style="margin-top:18px;">
     <section class="card">
-      <div class="card-header">
-        <div><h3>Recent contributions</h3><p>Your latest deposits towards goals</p></div>
-      </div>
+      <div class="card-header"><div><h3>Recent contributions</h3><p>Your latest deposits towards goals</p></div></div>
       <div class="table-scroll">
         <table class="data-table">
-          <thead><tr><th>Goal</th><th>Date</th><th>Method</th><th class="align-right">Amount</th></tr></thead>
-          <tbody>
-            <tr><td><div class="tx-name"><span class="tx-icon">{{ icon('shield', 17) }}</span><span><strong>Emergency Fund</strong><small>Monthly transfer</small></span></div></td><td class="muted">12 Nov 2026</td><td class="muted">HDFC → Savings</td><td class="align-right amount amount-income">+ {{ 15000|inr }}</td></tr>
-            <tr><td><div class="tx-name"><span class="tx-icon blue">{{ icon('plane', 17) }}</span><span><strong>Japan Trip</strong><small>Skip-out savings</small></span></div></td><td class="muted">08 Nov 2026</td><td class="muted">UPI</td><td class="align-right amount amount-income">+ {{ 4500|inr }}</td></tr>
-            <tr><td><div class="tx-name"><span class="tx-icon violet">{{ icon('laptop', 17) }}</span><span><strong>New Laptop</strong><small>Monthly transfer</small></span></div></td><td class="muted">02 Nov 2026</td><td class="muted">ICICI → Savings</td><td class="align-right amount amount-income">+ {{ 8000|inr }}</td></tr>
+          <thead><tr><th>Goal</th><th>Date</th><th>Notes</th><th class="align-right">Amount</th></tr></thead>
+          <tbody id="recentContributions">
+            {% for item in contributions %}
+              <tr><td><strong>{{ item.goal_name }}</strong></td><td class="muted">{{ item.contribution_date }}</td><td class="muted">{{ item.notes or 'Contribution' }}</td><td class="align-right amount amount-income">+ {{ item.amount|inr }}</td></tr>
+            {% else %}
+              <tr><td colspan="4" class="muted">No contributions yet.</td></tr>
+            {% endfor %}
           </tbody>
         </table>
       </div>
     </section>
-
     <section class="card">
-      <div class="card-header"><div><h3>Keep the momentum</h3><p>Small, steady additions win</p></div></div>
-      <div class="card-body" style="padding-top: 4px;">
-        <div class="setting-row"><div><strong>Emergency Fund</strong><small>₹10,000 short of your target</small></div>{{ badge('Almost there', 'emerald') }}</div>
-        <div class="setting-row"><div><strong>New Laptop</strong><small>On track for August 2027</small></div>{{ badge('On track', 'blue') }}</div>
-        <div class="setting-row"><div><strong>Japan Trip</strong><small>Increase by ₹2,000/month to hit the date</small></div>{{ badge('Nudge', 'warning') }}</div>
-      </div>
+      <div class="card-header"><div><h3>Steady progress</h3><p>Contributions are tracked separately from account balances</p></div></div>
+      <div class="card-body"><p class="muted">Add contributions as you set money aside. Rupeevo records the goal progress without changing account balances.</p></div>
     </section>
   </div>
+
+  <div id="goalModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle" hidden>
+    <div class="modal-backdrop" data-close-goal></div>
+    <div class="modal-dialog">
+      <div class="modal-header"><div><p class="eyebrow">SAVINGS GOAL</p><h2 id="goalModalTitle">Create goal</h2></div><button class="icon-button" type="button" data-close-goal aria-label="Close">×</button></div>
+      <form id="goalForm" class="form-section">
+        <input id="goalId" type="hidden" />
+        <div class="form-grid">
+          <div class="field field-full"><label for="goalName">Name</label><input id="goalName" class="form-control" maxlength="150" required /></div>
+          <div class="field"><label for="goalTarget">Target amount</label><input id="goalTarget" class="form-control" type="number" min="0.01" step="0.01" required /></div>
+          <div class="field"><label for="goalDeadline">Deadline</label><input id="goalDeadline" class="form-control" type="date" /></div>
+          <div class="field"><label for="goalIcon">Icon</label><input id="goalIcon" class="form-control" maxlength="50" placeholder="target" /></div>
+          <div class="field"><label for="goalColor">Color</label><input id="goalColor" class="form-control" maxlength="50" placeholder="emerald" /></div>
+        </div>
+        <div class="modal-actions"><button class="btn btn-outline btn-sm" type="button" data-close-goal>Cancel</button><button id="saveGoal" class="btn btn-sm" type="submit">Save goal</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="contributionModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="contributionTitle" hidden>
+    <div class="modal-backdrop" data-close-goal></div>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header"><div><p class="eyebrow">GOAL CONTRIBUTION</p><h2 id="contributionTitle">Add money</h2></div><button class="icon-button" type="button" data-close-goal aria-label="Close">×</button></div>
+      <form id="contributionForm" class="form-section">
+        <input id="contributionGoalId" type="hidden" />
+        <p id="contributionGoalName" class="muted"></p>
+        <div class="field"><label for="contributionAmount">Amount</label><input id="contributionAmount" class="form-control" type="number" min="0.01" step="0.01" required /></div>
+        <div class="field"><label for="contributionDate">Date</label><input id="contributionDate" class="form-control" type="date" required /></div>
+        <div class="field"><label for="contributionNotes">Notes</label><input id="contributionNotes" class="form-control" maxlength="500" /></div>
+        <div class="modal-actions"><button class="btn btn-outline btn-sm" type="button" data-close-goal>Cancel</button><button class="btn btn-sm" type="submit">Add contribution</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="goalDetailsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="goalDetailsTitle" hidden>
+    <div class="modal-backdrop" data-close-goal></div>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header"><div><p class="eyebrow">GOAL DETAILS</p><h2 id="goalDetailsTitle">Goal</h2></div><button class="icon-button" type="button" data-close-goal aria-label="Close">×</button></div>
+      <div class="form-section"><div id="goalDetailsBody"></div></div>
+    </div>
+  </div>
+  <p id="goalToast" class="toast" role="status" aria-live="polite"></p>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/api-client.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/savings.js') }}"></script>
 {% endblock %}

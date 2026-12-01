@@ -11,6 +11,7 @@ from wtforms import BooleanField, PasswordField, StringField, SubmitField
 from wtforms.validators import DataRequired, EqualTo, Length, ValidationError
 
 from config.database import get_connection
+from services.support_service import create_profile
 from services.user_service import create_user, email_exists
 
 auth_bp = Blueprint("auth", __name__)
@@ -198,13 +199,12 @@ def register():
                 flash("An account with that email already exists.", "error")
                 return render_template("register.html", form=form)
 
-            # Mobile is validated in the form but not persisted: the live
-            # users table has no mobile column yet. Add one before storing it.
             user_id = create_user(
                 form.full_name.data.strip(),
                 form.email.data,
                 generate_password_hash(form.password.data),
             )
+            create_profile(user_id, mobile=form.mobile.data)
         except MySQLError as exc:
             # 1062 is MySQL's duplicate-key error (email has a UNIQUE index).
             if getattr(exc, "errno", None) == 1062:
